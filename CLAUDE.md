@@ -11,7 +11,7 @@ preview in the guide, an On Demand browser, and CRT effects (scanlines, aperture
 chromatic aberration incl. an "extreme" broken-CRT mode, vignette, flicker, hum bar).
 
 - Live channels come from **Tunarr**; On Demand comes straight from **Jellyfin**.
-- Brand: "KamiTV" wordmark with "mindless" subtext. Icon: minimal mustard-yellow retro TV on a dark tile.
+- Brand: "KamiTV" wordmark with "mindless" subtext. Icon: minimal light-grey TV (with antenna) on a black tile; source is `build/icon.svg`.
 - Owner's machine: Windows 11, NVIDIA GTX 1660 SUPER, Sydney, Australia.
 
 ## Repo layout
@@ -21,7 +21,7 @@ main.js                       Electron main: window, webSecurity off (no CORS), 
 package.json                  electron + electron-builder config (NSIS installer + portable, icon build/icon.ico)
 app/kamitv.html               the entire front-end in one file (HTML/CSS/JS, fonts embedded)
 app/vendor/                   hls.min.js + mpegts.js bundled locally so playback works with no internet
-build/icon.ico, icon.png      app icon
+build/icon.svg, .ico, .png     app icon (svg is the source; .ico has 16-256px renders)
 tools/KamiTV Stream Relay.bat FFmpeg relay for streams the browser can't play
 config.example.json           copy to config.json next to the exe: tunarrUrl, startFullscreen, tunarrExe (auto-launch)
 legacy/                       old Chrome --disable-web-security .bat launchers (superseded)
@@ -48,6 +48,9 @@ legacy/                       old Chrome --disable-web-security .bat launchers (
   no `maxLiveSyncPlaybackRate`; a tighter sync with 1.5x catch-up made it skip forward after tune-in),
   mpegts.js for `.ts`, native fallback. Both libs are bundled in `app/vendor/` (no CDN), so the app works fully offline against a local Tunarr/Jellyfin.
   Stream errors are classified (codec vs network/CORS) and shown as a toast.
+- **Tunarr URL** priority: a URL typed in Settings > Sources or the No-signal screen (`tunarr_url` +
+  `tunarr_url_pinned=1`) > config.json's `?url=` > `tunarr_url` > localhost:8000. `load(true)` = quiet
+  reload that doesn't throw up the No-signal screen.
 - **Guide:** timeline EPG. 90-minute window (`GWIN`), 30-minute steps, up to 12h ahead (`GMAX`).
   State `sel = {r: row, at: focus time ms, w: window start ms}`. Blocks sized by real start/stop,
   gold now-line, past programmes dimmed, left/right = previous/next programme, up/down keeps the time.
@@ -61,11 +64,21 @@ legacy/                       old Chrome --disable-web-security .bat launchers (
   Leveller is on by default (`settings.level`): target about -20 dBFS RMS, +/-12 dB, ducks fast and raises
   slowly, resets on channel change. Tested: -34 / -8 dBFS inputs come out at -17.3 / -14.7 dBFS.
 - **Custom channels** (any HLS/TS URL) live in localStorage `tv_custom` and get a synthetic 48h programme.
-- **Settings** persist in localStorage `tv_settings`; "save as my default" uses `tv_userdefault`.
+  Logos can be a URL or an uploaded/dropped image, shrunk to max 320px and stored as a PNG `data:` URL.
+- **Settings** screen: right-hand panel with a left nav (Picture, CRT effects, Sound & subs, Channels,
+  Reminders, Sources, Shortcuts); last tab remembered in `tv_settab`. Persist in `tv_settings`
+  (incl. `fit`, `remLead`); "save as my default" uses `tv_userdefault`. Double-click a slider = factory value.
   Hotkeys are ignored while Settings is open or while typing in a field.
+- **On-screen controls** (`#dock`, bottom-right): volume button with a vertical popup slider + mute,
+  guide, settings, fullscreen. Shows on mouse move, channel change and volume keys; hides after ~3s;
+  sits above the On Demand player bar. Cursor hides when idle. Volume persists in `tv_volume`.
+- **Reminders:** `r` (or right-click) on a future programme in the guide/info card. Stored in
+  `tv_reminders` keyed `channelId|startMs`; bell icon in the guide. A 1s tick pops `#remind` at the bottom
+  `remLead` minutes before (0/1/2/5, default 1); Enter switches channel, Esc dismisses. Skipped with a toast
+  if you're already on that channel. Note the EPG is only fetched at startup.
 - **Hotkeys:** up/down/wheel channel - digits+Enter jump to channel - g guide - o On Demand - i info -
   t subtitles - space play/pause - left/right seek or browse - -/= volume - m mute - z or middle-click fit -
-  c CRT - s settings - f or double-click fullscreen.
+  c CRT - s settings - r reminder - f or double-click fullscreen.
 
 ## Testing changes
 
