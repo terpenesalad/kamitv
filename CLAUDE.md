@@ -58,8 +58,14 @@ legacy/                       old Chrome --disable-web-security .bat launchers (
 - **Info:** `i` = banner; `i` again = bottom info card; left/right browses the schedule or episodes.
   The card follows channel changes.
 - **On Demand:** Jellyfin `/Items` (tries each user), `/Shows/{id}/Episodes`, playback via
-  `/Videos/{id}/master.m3u8` (H.264/AAC transcode). English subtitles auto-on if present, burned in
-  (`SubtitleMethod=Encode`); `t` toggles and the choice is remembered.
+  `/Videos/{id}/master.m3u8` (H.264/AAC transcode). Subtitles are burned in (`SubtitleMethod=Encode`), so
+  toggling restarts the stream at the same spot.
+- **Subtitles:** setting `tv_submode` = off / foreign (default) / always. "foreign" reads the default audio
+  track's language from Jellyfin (`MediaSources[0].DefaultAudioStreamIndex`, falls back to the stream title);
+  non-English -> best full English track (skips forced/Signs, prefers non-SDH); English -> English forced track
+  only; unlabelled audio -> off. `t` or the CC button in the On Demand bar (hidden if no subs) flips it and saves
+  an override in `tv_subover`, keyed by SeriesId (so a whole show) or item Id. Live channels: `tv_livesubs`,
+  only works if the stream carries a subtitle track (Tunarr normally burns them in or drops them).
 - **Audio:** `src -> [leveller: AGC gain -> DynamicsCompressor] -> boost gain -> speakers`.
   Leveller is on by default (`settings.level`): target about -20 dBFS RMS, +/-12 dB, ducks fast and raises
   slowly, resets on channel change. Tested: -34 / -8 dBFS inputs come out at -17.3 / -14.7 dBFS.
@@ -69,6 +75,8 @@ legacy/                       old Chrome --disable-web-security .bat launchers (
   Reminders, Sources, Shortcuts); last tab remembered in `tv_settab`. Persist in `tv_settings`
   (incl. `fit`, `remLead`); "save as my default" uses `tv_userdefault`. Double-click a slider = factory value.
   Hotkeys are ignored while Settings is open or while typing in a field.
+- **Mouse move** shows the hint line, the dock, the On Demand bar and the channel banner (now/next, or the
+  On Demand title, which sits above the player bar via `#banner.od`).
 - **On-screen controls** (`#dock`, bottom-right): volume button with a vertical popup slider + mute,
   guide, settings, fullscreen. Shows on mouse move, channel change and volume keys; hides after ~3s;
   sits above the On Demand player bar. Cursor hides when idle. Volume persists in `tv_volume`.

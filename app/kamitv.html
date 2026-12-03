@@ -44,6 +44,7 @@
   /* info banner on channel change */
   #banner{position:absolute;left:0;right:0;bottom:0;padding:22px 34px 26px;background:linear-gradient(transparent,rgba(4,16,40,.9));color:#fff;opacity:0;transition:opacity .35s;z-index:30}
   #banner.show{opacity:1}
+  #banner.od{bottom:66px;background:linear-gradient(transparent,rgba(4,16,40,.55))}
   #banner .num{font-size:30px;font-weight:bold;color:var(--gold);letter-spacing:.04em}
   #banner .nm{font-size:18px;font-weight:bold;margin-left:10px}
   #banner .now{font-size:22px;font-weight:bold;margin-top:6px;text-shadow:0 1px 4px #000}
@@ -246,6 +247,8 @@
   #pbar button:hover{background:rgba(255,255,255,.16)}
   #pbar .pbtime{font-variant-numeric:tabular-nums;color:#aab8cd;font-size:13px;min-width:48px;text-align:center}
   #pbar input[type=range]{flex:1;accent-color:var(--gold);height:5px;cursor:pointer}
+  #pbar #pbCC{display:none;letter-spacing:.06em}
+  #pbar.hassubs #pbCC{display:inline-block}
   #pbar button.on{background:var(--gold);border-color:var(--gold);color:#1b1405}
   #chentry{position:absolute;top:clamp(16px,3vh,40px);right:clamp(18px,2.6vw,46px);z-index:55;
     font-family:inherit;font-weight:700;font-size:clamp(22px,2.8vw,44px);letter-spacing:.2em;
@@ -428,7 +431,8 @@
             <div class="srow tg"><div class="slab"><b>Volume leveller</b><small>Evens out loud and quiet channels automatically</small></div><div class="tog" id="tLevel"></div></div>
           </div>
           <div class="scard">
-            <div class="srow tg"><div class="slab"><b>English subtitles</b><small>Turn on automatically when a show has them (key: t)</small></div><div class="tog" id="tSubs"></div></div>
+            <div class="srow"><label>English subtitles</label><div class="seg" id="segSubs"><button data-v="off">Off</button><button data-v="foreign">Foreign audio</button><button data-v="always">Always</button></div></div>
+            <div class="srow"><div class="slab"><small>"Foreign audio" turns English subs on when a film or show isn't in English (and shows forced subs for foreign bits in English ones). T or the CC button flips it for whatever you're watching, and KamiTV remembers that for the show or film.</small></div></div>
           </div>
         </section>
 
@@ -494,7 +498,7 @@
             <span><kbd>R</kbd></span><span>Set / clear a reminder (in the guide or info card)</span>
             <span><kbd>I</kbd></span><span>Info banner, press again for details</span>
             <span><kbd>&minus;</kbd><kbd>=</kbd><kbd>M</kbd></span><span>Volume down / up, mute</span>
-            <span><kbd>T</kbd></span><span>Subtitles</span>
+            <span><kbd>T</kbd></span><span>Subtitles on/off (remembered per show or film)</span>
             <span><kbd>Space</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd></span><span>Play/pause and seek (On Demand)</span>
             <span><kbd>Z</kbd><kbd>middle-click</kbd></span><span>Picture size</span>
             <span><kbd>C</kbd></span><span>CRT effect on/off</span>
@@ -536,6 +540,7 @@
     <input type="range" id="pbSeek" min="0" max="1000" value="0" aria-label="Seek">
     <span class="pbtime" id="pbDur">0:00</span>
     <button id="pbFwd" aria-label="Forward 30 seconds">30 »</button>
+    <button id="pbCC" aria-label="Subtitles" title="Subtitles (t)">CC</button>
     <button id="pbMute" aria-label="Mute">Mute</button>
   </div>
   <div id="infoCard">
@@ -584,7 +589,11 @@
   var settings=Object.assign({}, DEFAULTS, (function(){try{return JSON.parse(localStorage.getItem("tv_settings")||"{}");}catch(e){return {};}})());
   var JF={url:localStorage.getItem("jf_url")||"",key:localStorage.getItem("jf_key")||"",user:localStorage.getItem("jf_user")||""};
   var tab="guide", od={stack:[]}, mode="live", odTitle="", odItemId=null, subsOn=false;
-  var subPref=(localStorage.getItem("tv_subpref")!=="0");
+  /* subtitle mode: off | foreign (auto-on when the audio isn't English) | always */
+  var subMode=localStorage.getItem("tv_submode")||(localStorage.getItem("tv_subpref")==="0"?"off":"foreign");
+  if(["off","foreign","always"].indexOf(subMode)<0) subMode="foreign";
+  var liveSubs=(localStorage.getItem("tv_livesubs")==="1");
+  var odSubs=[], odKey=null;
   var customCh=(function(){try{return JSON.parse(localStorage.getItem("tv_custom")||"[]");}catch(e){return [];}})(), baseChannels=[], ccEdit=-1;
   var cardCtx={type:"none",list:[],i:0,ch:null};
 
@@ -730,7 +739,7 @@
     el("bNum").textContent=ch.number; el("bName").textContent=ch.name;
     el("bNow").textContent=now?now.title:(ch.progs.length?"":"");
     el("bNext").textContent=nx?("Next: "+nx.title+"  "+(nx.start?ampm(nx.start):"")):"";
-    var b=el("banner"); b.classList.add("show");
+    var b=el("banner"); b.classList.remove("od"); b.classList.add("show");
     clearTimeout(bannerTimer); bannerTimer=setTimeout(function(){b.classList.remove("show");},4200);
   }
 
@@ -884,52 +893,111 @@
       if(window.Hls && Hls.isSupported()){ hls=new Hls({maxBufferLength:30,maxMaxBufferLength:60}); hls.loadSource(u); hls.attachMedia(vid); vid.play().catch(function(){}); }
       else { vid.src=u; vid.play().catch(function(){}); }
     }catch(e){ vid.src=u; vid.play().catch(function(){}); }
-    odItemId=id; odTitle=title||""; subsOn=(subIndex!=null&&subIndex>=0); mode="od"; odBanner(); showPBar();
+    if(id!==odItemId){ odSubs=[]; odKey=id; }
+    odItemId=id; odTitle=title||""; subsOn=(subIndex!=null&&subIndex>=0); mode="od"; odBanner(); syncCC(); showPBar();
   }
-  async function jfStreams(id){
+  /* what Jellyfin knows about a title's audio + subtitle tracks */
+  async function jfMedia(id){
     var uid=JF.user||(await ensureUser());
     var d=await jfGet("/Items?ids="+id+(uid?("&userId="+uid):"")+"&Fields=MediaStreams,MediaSources");
-    var it=(d.Items&&d.Items[0])||null;
-    return (it&&it.MediaStreams)||(it&&it.MediaSources&&it.MediaSources[0]&&it.MediaSources[0].MediaStreams)||[];
+    var it=(d.Items&&d.Items[0])||{};
+    var src=(it.MediaSources&&it.MediaSources[0])||{};
+    var streams=(src.MediaStreams&&src.MediaStreams.length?src.MediaStreams:it.MediaStreams)||[];
+    var auds=streams.filter(function(x){return x.Type==="Audio";});
+    var aud=null;
+    if(src.DefaultAudioStreamIndex!=null) aud=auds.filter(function(x){return x.Index===src.DefaultAudioStreamIndex;})[0]||null;
+    aud=aud||auds.filter(function(x){return x.IsDefault;})[0]||auds[0]||null;
+    return { subs:streams.filter(function(x){return x.Type==="Subtitle";}), audio:aud, key:it.SeriesId||it.Id||id };
   }
-  function pickSub(streams){
-    var subs=streams.filter(function(s){return s.Type==="Subtitle";});
-    if(!subs.length) return null;
-    var eng=subs.filter(function(s){ var l=(s.Language||"").toLowerCase(); return l.indexOf("eng")===0 || /english/i.test(s.DisplayTitle||"") || /english/i.test(s.Title||""); });
-    return (eng[0]||subs[0]).Index;
+  var LANGS={eng:"English",en:"English",jpn:"Japanese",ja:"Japanese",fre:"French",fra:"French",fr:"French",ger:"German",deu:"German",de:"German",spa:"Spanish",es:"Spanish",ita:"Italian",it:"Italian",kor:"Korean",ko:"Korean",chi:"Chinese",zho:"Chinese",zh:"Chinese",cmn:"Mandarin",yue:"Cantonese",rus:"Russian",ru:"Russian",por:"Portuguese",pt:"Portuguese",swe:"Swedish",sv:"Swedish",dan:"Danish",da:"Danish",nor:"Norwegian",nob:"Norwegian",no:"Norwegian",fin:"Finnish",fi:"Finnish",dut:"Dutch",nld:"Dutch",nl:"Dutch",hin:"Hindi",hi:"Hindi",tha:"Thai",th:"Thai",pol:"Polish",pl:"Polish",tur:"Turkish",tr:"Turkish",ara:"Arabic",ar:"Arabic",heb:"Hebrew",he:"Hebrew",per:"Persian",fas:"Persian",ice:"Icelandic",isl:"Icelandic",gre:"Greek",ell:"Greek",cze:"Czech",ces:"Czech",hun:"Hungarian",ind:"Indonesian",vie:"Vietnamese",tgl:"Tagalog",fil:"Filipino",tam:"Tamil",tel:"Telugu",ben:"Bengali",ukr:"Ukrainian",rum:"Romanian",ron:"Romanian",srp:"Serbian",hrv:"Croatian",bul:"Bulgarian"};
+  var UNKNOWN_LANG={"":1,und:1,unk:1,mis:1,mul:1,zxx:1,qaa:1};
+  /* returns {english:true|false|null, name:"Japanese"} — null = the file doesn't say */
+  function audioLang(a){
+    if(!a) return {english:null,name:""};
+    var code=String(a.Language||"").toLowerCase().split(/[-_]/)[0];
+    if(!UNKNOWN_LANG[code]){
+      var nm=LANGS[code]||((a.DisplayTitle||"").split(" - ")[0])||code;
+      return {english:(code==="eng"||code==="en"||/^english$/i.test(code)), name:nm};
+    }
+    var t=(a.DisplayTitle||"")+" "+(a.Title||"");
+    if(/\benglish\b/i.test(t)) return {english:true,name:"English"};
+    var names={}; Object.keys(LANGS).forEach(function(k){ names[LANGS[k]]=1; });
+    for(var n in names){ if(n!=="English" && new RegExp("\\b"+n+"\\b","i").test(t)) return {english:false,name:n}; }
+    return {english:null,name:""};
   }
-  function pickEnglishSub(streams){
-    var eng=streams.filter(function(s){ if(s.Type!=="Subtitle") return false; var l=(s.Language||"").toLowerCase(); return l.indexOf("eng")===0 || /english/i.test(s.DisplayTitle||"") || /english/i.test(s.Title||""); });
-    return eng.length?eng[0].Index:null;
+  function isEngSub(x){ var l=String(x.Language||"").toLowerCase(); return l==="eng"||l==="en"||l.indexOf("en-")===0||/\benglish\b/i.test((x.DisplayTitle||"")+" "+(x.Title||"")); }
+  function isForcedSub(x){ return !!x.IsForced || /\b(forced|signs?)\b/i.test(x.Title||"") || /\bforced\b/i.test(x.DisplayTitle||""); }
+  function isSDH(x){ return !!x.IsHearingImpaired || /\b(sdh|cc|hearing)\b/i.test((x.Title||"")+" "+(x.DisplayTitle||"")); }
+  /* kind: "full" = proper English subs (fallback: any full track), "forced" = English forced-only track */
+  function bestSub(subs,kind){
+    var pool=subs.filter(function(x){ return kind==="forced" ? (isEngSub(x)&&isForcedSub(x)) : !isForcedSub(x); });
+    if(kind==="full" && !pool.length) pool=subs.slice();
+    if(!pool.length) return null;
+    pool.sort(function(a,b){
+      function sc(x){ return (isEngSub(x)?100:0)+(x.IsDefault?5:0)-(isSDH(x)?3:0)+(x.IsExternal?1:0); }
+      return sc(b)-sc(a);
+    });
+    if(kind==="full" && !isEngSub(pool[0]) && pool.some(isEngSub)) return pool.filter(isEngSub)[0].Index;
+    return pool[0].Index;
+  }
+  var subOver=(function(){try{return JSON.parse(localStorage.getItem("tv_subover")||"{}");}catch(e){return {};}})();
+  function saveOver(key,on){
+    subOver[key]={on:!!on,t:Date.now()};
+    var ks=Object.keys(subOver); if(ks.length>400){ ks.sort(function(a,b){return subOver[a].t-subOver[b].t;}); ks.slice(0,ks.length-400).forEach(function(k){delete subOver[k];}); }
+    try{ localStorage.setItem("tv_subover",JSON.stringify(subOver)); }catch(e){}
   }
   async function playOnDemand(id,name){
-    var idx=null;
-    if(subPref){ try{ idx=pickEnglishSub(await jfStreams(id)); }catch(e){} }
+    var idx=null, note="", m=null;
+    try{ m=await jfMedia(id); }catch(e){}
+    if(m && m.subs.length){
+      var ov=subOver[m.key], lang=audioLang(m.audio);
+      if(ov){ idx=ov.on?bestSub(m.subs,"full"):null; }
+      else if(subMode==="always"){ idx=bestSub(m.subs,"full"); }
+      else if(subMode==="foreign"){
+        if(lang.english===false){
+          var full=bestSub(m.subs,"full");
+          if(full!=null && m.subs.some(function(x){return x.Index===full&&isEngSub(x);})){ idx=full; note="English subtitles on"+(lang.name?" ("+lang.name+" audio)":""); }
+        } else if(lang.english===true){
+          idx=bestSub(m.subs,"forced");
+        }
+      }
+    }
     playJellyfin(id,name,idx,0);
+    odSubs=m?m.subs:[]; odKey=m?m.key:id; syncCC();
+    if(note) setTimeout(function(){ toast(note); },900);
+  }
+  function syncCC(){
+    var has=(mode==="od" && odSubs.length>0);
+    el("pbar").classList.toggle("hassubs",has);
+    el("pbCC").classList.toggle("on",has&&subsOn);
   }
   function applyLiveSubs(){
     if(!hls) return;
     var tracks=hls.subtitleTracks||[];
-    if(subPref && tracks.length){ hls.subtitleDisplay=true; hls.subtitleTrack=0; } else { hls.subtitleTrack=-1; }
+    var want=liveSubs||subMode==="always";
+    if(want && tracks.length){ hls.subtitleDisplay=true; hls.subtitleTrack=0; } else { hls.subtitleTrack=-1; }
   }
   async function toggleSubs(){
-    var curOn=(mode==="od")?subsOn:!!(hls && hls.subtitleTrack>=0);
-    var want=!curOn;
-    subPref=want; try{ localStorage.setItem("tv_subpref",want?"1":"0"); }catch(e){}
     if(mode!=="od" || !odItemId){
+      var curOn=!!(hls && hls.subtitleTrack>=0);
+      liveSubs=!curOn; try{ localStorage.setItem("tv_livesubs",liveSubs?"1":"0"); }catch(e){}
       applyLiveSubs();
-      if(hls && hls.subtitleTracks && hls.subtitleTracks.length) toast(want?"Subtitles on":"Subtitles off");
-      else toast(want?"No subtitle track in this channel":"Subtitles off");
+      if(hls && hls.subtitleTracks && hls.subtitleTracks.length) toast(liveSubs?"Subtitles on":"Subtitles off");
+      else toast("This channel has no subtitle track");
       return;
     }
-    var at=vid.currentTime||0;
-    if(!want){ playJellyfin(odItemId,odTitle,null,at); toast("Subtitles off"); return; }
-    toast("Loading subtitles\u2026");
+    var want=!subsOn, at=vid.currentTime||0;
     try{
-      var idx=pickSub(await jfStreams(odItemId));
-      if(idx==null){ toast("No subtitle track in this title"); return; }
-      playJellyfin(odItemId,odTitle,idx,at); toast("Subtitles on");
-    }catch(e){ toast("Couldn't load subtitles"); }
+      if(!odSubs.length){ var m=await jfMedia(odItemId); odSubs=m.subs; odKey=m.key; syncCC(); }
+    }catch(e){ toast("Couldn't load subtitles"); return; }
+    if(!odSubs.length){ toast("No subtitles for this one"); return; }
+    saveOver(odKey||odItemId,want);
+    if(!want){ playJellyfin(odItemId,odTitle,null,at); toast("Subtitles off"); return; }
+    var idx=bestSub(odSubs,"full");
+    if(idx==null){ toast("No subtitles for this one"); return; }
+    var s=odSubs.filter(function(x){return x.Index===idx;})[0]||{};
+    playJellyfin(odItemId,odTitle,idx,at);
+    toast(isEngSub(s)?"Subtitles on":("Subtitles on ("+(LANGS[String(s.Language||"").toLowerCase()]||s.Language||"not English")+")"));
   }
 
   /* ---------- on demand player bar ---------- */
@@ -949,6 +1017,7 @@
     el("pbBack").addEventListener("click",function(){ seekBy(-10); });
     el("pbFwd").addEventListener("click",function(){ seekBy(30); });
     el("pbMute").addEventListener("click",toggleMute);
+    el("pbCC").addEventListener("click",function(){ toggleSubs(); showPBar(); });
     vid.addEventListener("volumechange",function(){ var m=vid.muted||vid.volume===0; el("pbMute").textContent=m?"Muted":"Mute"; el("pbMute").classList.toggle("on",m); });
     el("pbSeek").addEventListener("input",function(){ scrubbing=true; if(isFinite(vid.duration)) el("pbCur").textContent=fmtT(this.value/1000*vid.duration); });
     el("pbSeek").addEventListener("change",function(){ if(isFinite(vid.duration)) vid.currentTime=this.value/1000*vid.duration; scrubbing=false; showPBar(); });
@@ -1040,7 +1109,7 @@
   function odBanner(){
     el("bLogo").style.display="none"; el("bNum").textContent="\u25b6"; el("bName").textContent="ON DEMAND";
     el("bNow").textContent=odTitle||""; el("bNext").textContent="";
-    var b=el("banner"); b.classList.add("show"); clearTimeout(bannerTimer); bannerTimer=setTimeout(function(){b.classList.remove("show");},4200);
+    var b=el("banner"); b.classList.add("od"); b.classList.add("show"); clearTimeout(bannerTimer); bannerTimer=setTimeout(function(){b.classList.remove("show");},4200);
   }
   function openCard(){ el("banner").classList.remove("show"); el("infoCard").classList.add("show"); }
   function infoClose(){ el("infoCard").classList.remove("show"); }
@@ -1270,7 +1339,7 @@
     el("tFlick").classList.toggle("on",settings.flick); el("tHum").classList.toggle("on",settings.hum);
     el("tAberrX").classList.toggle("on",settings.aberrX);
     el("tLevel").classList.toggle("on",settings.level);
-    el("tSubs").classList.toggle("on",subPref);
+    syncSeg("segSubs",subMode);
     syncSeg("segFit",settings.fit); syncSeg("segLead",settings.remLead);
     syncVolUI(); renderRemList();
     if(document.activeElement!==el("tnUrl")) el("tnUrl").value=CONFIG.url;
@@ -1324,7 +1393,7 @@
     el("sVol").addEventListener("input",function(){ setVolAbs(parseInt(this.value,10)/100); });
     function tog(id,key){ var row=el(id).closest(".srow")||el(id); row.addEventListener("click",function(){ settings[key]=!settings[key]; el(id).classList.toggle("on",settings[key]); applySettings(); persist(); }); }
     tog("tCrt","crt"); tog("tFlick","flick"); tog("tHum","hum"); tog("tAberrX","aberrX"); tog("tLevel","level");
-    el("tSubs").closest(".srow").addEventListener("click",function(){ subPref=!subPref; try{ localStorage.setItem("tv_subpref",subPref?"1":"0"); }catch(e){} el("tSubs").classList.toggle("on",subPref); if(mode!=="od") applyLiveSubs(); });
+    el("segSubs").addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return; subMode=b.dataset.v; try{ localStorage.setItem("tv_submode",subMode); }catch(ex){} syncSeg("segSubs",subMode); if(mode!=="od") applyLiveSubs(); });
     el("segFit").addEventListener("click",function(e){ var b=e.target.closest("button"); if(b) setFit(b.dataset.v,true); });
     el("segLead").addEventListener("click",function(e){ var b=e.target.closest("button"); if(!b) return; settings.remLead=parseInt(b.dataset.v,10)||0; persist(); syncSeg("segLead",settings.remLead); });
     el("picReset").addEventListener("click",function(){ ["brightness","contrast","saturation","hue","warmth"].forEach(function(k){ settings[k]=DEFAULTS[k]; }); applySettings(); syncPanel(); persist(); toast("Picture reset"); });
@@ -1642,9 +1711,16 @@
   });
 
   function flashHint(){ var h=el("hint"); h.style.opacity="1"; clearTimeout(hintTimer); hintTimer=setTimeout(function(){h.style.opacity="0";},5000); }
+  /* moving the mouse also brings up what's on (channel + now/next, or the On Demand title) */
+  function peekBanner(){
+    if(guideOpen() || setOpen() || el("infoCard").classList.contains("show") || el("status").classList.contains("show")) return;
+    var b=el("banner");
+    if(b.classList.contains("show")){ clearTimeout(bannerTimer); bannerTimer=setTimeout(function(){b.classList.remove("show");},3500); return; }
+    if(mode==="od") odBanner(); else if(channels.length) showBanner();
+  }
   document.addEventListener("mousemove",function(){
     if(!started) return;
-    flashHint(); if(mode==="od") showPBar(); showDock();
+    flashHint(); if(mode==="od") showPBar(); showDock(); peekBanner();
     app.classList.remove("idle"); clearTimeout(idleTimer);
     idleTimer=setTimeout(function(){ if(!guideOpen() && !setOpen() && !dockHover && !el("pbar").classList.contains("show")) app.classList.add("idle"); },3500);
   });
