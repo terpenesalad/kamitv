@@ -131,7 +131,8 @@ legacy/                       old Chrome --disable-web-security .bat launchers (
   button in Sources, `audioUnlock()` toast if Web Audio was held back. Background -> `kamiAppPause()` stops live
   streams; foreground -> `kamiAppResume()` re-tunes and refreshes the guide if it's >20 min old; after >1 min away
   the app re-probes addresses and reloads if the best one changed. Back = close overlays (WebView history),
-  then "press back again" to exit.
+  then "press back again" to exit. WebView needs `setUseWideViewPort(true)` (otherwise it ignores the meta
+  viewport and the page ends up zoomed in, worst after rotating); the meta viewport also locks scale to 1.
 - Signing key `android/kamitv-release.jks` (password `kamitv-public`) is committed on purpose so updates install over
   the top. Anyone could sign an APK with it, so only install KamiTV.apk from this repo's Releases.
 - Over plain http Chrome won't install it as a real PWA; the home-screen icon opens a tab and the power tap goes

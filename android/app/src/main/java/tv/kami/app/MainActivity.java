@@ -91,13 +91,21 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // Honour the page's <meta viewport> (width=device-width, scale 1). WebView ignores it by default,
+        // which left the page zoomed in, especially after rotating.
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(false);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
         s.setTextZoom(100);
         s.setUserAgentString(s.getUserAgentString() + " KamiTVApp");
         web.setLongClickable(false);
         web.setOnLongClickListener(v -> true);   // no native text-select popup; the guide does its own hold
         web.setHapticFeedbackEnabled(false);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
         web.addJavascriptInterface(new Bridge(), "KamiAndroid");
         web.setWebChromeClient(new WebChromeClient());
         web.setWebViewClient(new WebViewClient() {
