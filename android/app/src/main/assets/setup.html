@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KamiTV</title>
+<style>
+  :root{--gold:#f2c24c}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:#000;color:#e7eefb;font-family:"Inter","Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+  body{display:flex;align-items:center;justify-content:center;padding:24px;
+    background:radial-gradient(150% 120% at 50% -10%,#17273f 0%,#0c1626 46%,#060c16 100%)}
+  .wrap{width:min(440px,100%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
+  .logo{width:88px;height:88px}
+  .brand b{display:block;font-size:30px;letter-spacing:.02em;color:#fff}
+  .brand span{font-size:12px;color:#8a9bb3;letter-spacing:.3em}
+  .tune{color:#9fb1c9;font-size:15px;letter-spacing:.06em;display:flex;align-items:center;gap:10px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);animation:p 1s ease-in-out infinite}
+  @keyframes p{50%{opacity:.25;transform:scale(.7)}}
+  h1{font-size:21px;font-weight:600;color:#fff;margin-top:6px}
+  .msg{color:#f0b37e;font-size:14px;line-height:1.5;background:rgba(240,138,126,.08);border:1px solid rgba(240,138,126,.3);border-radius:12px;padding:10px 14px}
+  .msg:empty{display:none}
+  input{width:100%;padding:15px 16px;border-radius:14px;border:1px solid #2b3a52;background:#0d1626;color:#fff;font-size:18px;text-align:center;font-family:inherit;letter-spacing:.02em}
+  input:focus{outline:none;border-color:var(--gold)}
+  button{width:100%;padding:15px;border-radius:14px;border:1px solid var(--gold);background:var(--gold);color:#1b1405;font-size:17px;font-weight:700;font-family:inherit}
+  button.ghost{background:transparent;color:#cdd8ec;border-color:rgba(255,255,255,.2);font-weight:600}
+  button[disabled]{opacity:.55}
+  .help{color:#7e90a8;font-size:13px;line-height:1.6}
+  .help b{color:#cdd8ec;font-weight:600}
+  #setup{display:none;width:100%;flex-direction:column;gap:12px;align-items:stretch}
+  body.setup #setup{display:flex}
+  body.setup #loading{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <svg class="logo" viewBox="0 0 256 256" aria-hidden="true">
+    <rect width="256" height="256" rx="56" fill="#000" stroke="rgba(255,255,255,.08)" stroke-width="3"/>
+    <path d="M98 52 L128 86 L158 52" stroke="#e4e4e4" stroke-width="12" stroke-linecap="round" fill="none"/>
+    <rect x="44" y="86" width="168" height="124" rx="30" fill="#e4e4e4"/>
+    <rect x="64" y="104" width="128" height="88" rx="18" fill="#000"/>
+  </svg>
+  <div class="brand"><b>KamiTV</b><span>MINDLESS</span></div>
+
+  <div id="loading" class="tune"><i class="dot"></i>Tuning in&hellip;</div>
+
+  <div id="setup">
+    <h1>Where's your KamiTV PC?</h1>
+    <div class="msg" id="msg"></div>
+    <input id="addr" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="e.g. 100.101.102.103">
+    <button id="go">Connect</button>
+    <button id="retry" class="ghost" style="display:none">Try again</button>
+    <p class="help">On the PC, open <b>KamiTV &rarr; Settings &rarr; Sources &rarr; Watch on your phone</b> and type one of the addresses it shows. After that the app finds your PC by itself, at home or away. Away from home, keep <b>Tailscale</b> on.</p>
+  </div>
+</div>
+<script>
+  var A=window.KamiAndroid, st={};
+  try{ st=JSON.parse(A.state()); }catch(e){}
+  var addr=document.getElementById("addr"), go=document.getElementById("go"), retry=document.getElementById("retry"), msg=document.getElementById("msg");
+  if(st.mode==="setup"){
+    document.body.classList.add("setup");
+    msg.textContent=st.msg||"";
+    addr.value=st.addr||"";
+    if(st.saved) retry.style.display="";
+    if(!addr.value) setTimeout(function(){ addr.focus(); },300);
+  }
+  function connect(){
+    var v=addr.value.trim(); if(!v){ addr.focus(); return; }
+    go.disabled=true; go.textContent="Connecting…"; msg.textContent="";
+    A.connect(v);
+  }
+  window.onFail=function(t){ go.disabled=false; go.textContent="Connect"; msg.textContent=t; };
+  go.addEventListener("click",connect);
+  addr.addEventListener("keydown",function(e){ if(e.key==="Enter"){ addr.blur(); connect(); } });
+  retry.addEventListener("click",function(){ A.retry(); });
+</script>
+</body>
+</html>
