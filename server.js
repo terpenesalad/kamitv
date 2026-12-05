@@ -71,7 +71,9 @@ function createPhoneServer(opts) {
     if (rel === "" || rel === "/") rel = "/kamitv.html";
     if (rel === "/host.json") {
       const s = opts.getSources();
-      return send(res, 200, JSON.stringify({ app: "KamiTV", jellyfin: !!(s.jfUrl && s.jfKey) }), { "Content-Type": MIME[".json"] });
+      // the Android app saves these, so one address typed once covers home Wi-Fi and Tailscale
+      const addresses = lanAddresses(state.port).map((x) => ({ url: x.url, kind: x.kind }));
+      return send(res, 200, JSON.stringify({ app: "KamiTV", jellyfin: !!(s.jfUrl && s.jfKey), addresses }), { "Content-Type": MIME[".json"] });
     }
     let file;
     try { file = path.join(appDir, path.normalize(decodeURIComponent(rel)).replace(/^([/\\])+/, "")); }

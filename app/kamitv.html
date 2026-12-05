@@ -9,6 +9,22 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
+<script>
+/* Android app: keep localStorage in the app itself, so settings, reminders etc. are the same whether
+   it reached the PC over home Wi-Fi or Tailscale (each address is a separate origin to the browser). */
+(function(){
+  var A=window.KamiAndroid; if(!A || !A.storeAll) return;
+  try{
+    var ls=window.localStorage, P=Storage.prototype, oSet=P.setItem, oRem=P.removeItem, oClr=P.clear;
+    var all=JSON.parse(A.storeAll()||"{}"), keys=Object.keys(all);
+    if(keys.length){ oClr.call(ls); keys.forEach(function(k){ oSet.call(ls,k,all[k]); }); }
+    else { for(var i=0;i<ls.length;i++){ var k=ls.key(i); A.storeSet(k, ls.getItem(k)); } }
+    P.setItem=function(k,v){ oSet.call(this,k,v); if(this===ls){ try{ A.storeSet(String(k),String(v)); }catch(e){} } };
+    P.removeItem=function(k){ oRem.call(this,k); if(this===ls){ try{ A.storeRemove(String(k)); }catch(e){} } };
+    P.clear=function(){ oClr.call(this); if(this===ls){ try{ A.storeClear(); }catch(e){} } };
+  }catch(e){}
+})();
+</script>
 <script src="vendor/hls.min.js"></script>
 <script src="vendor/mpegts.js"></script>
 <style>
@@ -370,6 +386,8 @@
   #infoCard{touch-action:pan-y}
   .gtab{white-space:nowrap}
   body.touch #guide.odtab .gfoot{display:none}
+  body.app #dFull{display:none}
+  body.app #power{display:none}
   body.touch #guide.show ~ .hint{display:none}
   /* keep the banner text clear of the on-screen buttons */
   body.touch #banner{padding-right:calc(330px + env(safe-area-inset-right))}
@@ -561,6 +579,7 @@
           <div class="scard" id="srcServed" style="display:none">
             <div class="shd">Connected through your PC</div>
             <div class="shint">This screen gets its channels and On Demand from KamiTV on your PC, so there's nothing to set up here. To change servers, use Settings on the PC.</div>
+            <div class="sbtns" id="appSrv" style="display:none"><button class="sbtn ghost" id="appChange">Use a different PC address</button></div>
           </div>
           <div class="scard" id="srcPhone" style="display:none">
             <div class="shd">Watch on your phone</div>
@@ -694,6 +713,9 @@
   var SERVED=/^https?:$/.test(location.protocol) && /^\/_kami(\/|$)/.test(location.pathname);
   var TOUCH=!!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
   if(TOUCH) document.body.classList.add("touch");
+  /* APP = inside the KamiTV Android app (native full screen, no power button needed) */
+  var APP=!!window.KamiAndroid;
+  if(APP) document.body.classList.add("app");
   /* a URL typed into Settings (or the No-signal screen) wins over config.json's ?url= */
   var CONFIG={ url:((localStorage.getItem("tunarr_url_pinned")==="1") && localStorage.getItem("tunarr_url")) || QS.get("url") || localStorage.getItem("tunarr_url") || "http://localhost:8000",
                brand:(new URLSearchParams(location.search).get("brand")) || localStorage.getItem("tunarr_brand") || "KamiTV" };
@@ -745,6 +767,7 @@
       rebuildChannels();
       if(!channels.length) throw new Error("No channels found in the M3U.");
       el("status").classList.remove("show");
+      lastLoadAt=Date.now();
       return true;
     }catch(err){
       if(quiet) return false;
@@ -1885,12 +1908,21 @@
   /* power on */
   el("power").addEventListener("click",async function(){
     el("power").style.display="none"; started=true;
-    if(TOUCH && !document.fullscreenElement){ try{ var fr=document.documentElement.requestFullscreen; if(fr) fr.call(document.documentElement,{navigationUI:"hide"}).catch(function(){}); }catch(e){} }
+    if(TOUCH && !APP && !document.fullscreenElement){ try{ var fr=document.documentElement.requestFullscreen; if(fr) fr.call(document.documentElement,{navigationUI:"hide"}).catch(function(){}); }catch(e){} }
     if(settings.level){ if(initAudio()&&actx&&actx.state==="suspended") actx.resume(); }
     if(await load()){ playChannel(0); }
-    flashHint();
+    flashHint(); audioUnlock();
   });
 
+  /* started without a tap (Android app): if the browser held the sound back, the first touch releases it */
+  function audioUnlock(){
+    setTimeout(function(){
+      if(!actx || actx.state==="running") return;
+      toast("Tap the screen for sound",3000);
+      var f=function(){ if(actx) actx.resume(); document.removeEventListener("touchend",f,true); document.removeEventListener("click",f,true); };
+      document.addEventListener("touchend",f,true); document.addEventListener("click",f,true);
+    },700);
+  }
   function flashHint(){ var h=el("hint"); h.style.opacity="1"; clearTimeout(hintTimer); hintTimer=setTimeout(function(){h.style.opacity="0";},5000); }
   /* moving the mouse also brings up what's on (channel + now/next, or the On Demand title) */
   function peekBanner(){
@@ -1927,7 +1959,7 @@
     if(!info.enabled) hint="Off. Turn it on to watch your channels on a phone or tablet.";
     else if(info.error) hint="Couldn't start: "+info.error+".";
     else if(!info.running) hint="Starting\u2026";
-    else hint="On your phone, open the address in Chrome and tap \u22ee \u2192 Add to Home screen. If Windows asks, allow KamiTV on private networks."+(info.jellyfin?"":" Connect Jellyfin below to get On Demand on the phone too.");
+    else hint="Android: install KamiTV.apk from the Releases page and type one of these addresses once. Or open the address in Chrome. If Windows asks, allow KamiTV on private networks."+(info.jellyfin?"":" Connect Jellyfin below to get On Demand on the phone too.");
     var st=el("phHint"); st.textContent=hint; st.className="shint"+(info.error?" err":"");
   }
   function phoneRefresh(){
@@ -2071,7 +2103,27 @@
     });
   }
 
+  /* ---------- Android app hooks (called by the app when it goes to the background / comes back) ---------- */
+  var appPausedLive=false, lastLoadAt=0;
+  window.kamiAppPause=function(){
+    if(!started) return;
+    if(mode==="live"){ appPausedLive=true; stopPlayers(); try{ vid.pause(); }catch(e){} }   /* stop pulling the stream so Tunarr can rest */
+    else { try{ vid.pause(); }catch(e){} }
+  };
+  window.kamiAppResume=async function(refresh){
+    if(!started) return;
+    if(refresh || Date.now()-lastLoadAt>20*60000){ await load(true); }   /* the guide only loads at start, so refresh it */
+    if(appPausedLive){ appPausedLive=false; if(mode==="live") playChannel(idx); }
+    else if(mode==="od") showPBar();
+    if(guideOpen() && tab==="guide") renderGuide();
+  };
+
   wireSettings(); wireOD(); wirePBar(); wireCC(); wireDock(); wireReminders(); wirePhone(); wireTouch(); applySettings();
+  if(APP){
+    el("appSrv").style.display="";
+    el("appChange").addEventListener("click",function(){ try{ window.KamiAndroid.changeServer(); }catch(e){} });
+    el("power").click();   /* the app is the TV: straight on */
+  }
   setInterval(function(){ if(el("guide").classList.contains("show") && tab==="guide") renderGuide(); },15000);
   window.addEventListener("resize",function(){ if(el("guide").classList.contains("show") && tab==="guide") renderGuide(); });
 })();

@@ -78,6 +78,15 @@ jobs:
       - name: Rename APK
         run: cp android/app/build/outputs/apk/release/app-release.apk KamiTV.apk
 
+      - name: Check APK
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT"/aapt2 dump badging KamiTV.apk | head -12
+          "$BT"/apksigner verify --print-certs -v KamiTV.apk | head -20
+          echo "::notice title=APK badging::$("$BT"/aapt2 dump badging KamiTV.apk | grep -E '^(package|sdkVersion|targetSdkVersion|launchable-activity|application-label:|uses-permission)' | tr '\n' ' ')"
+          echo "::notice title=APK signer::$("$BT"/apksigner verify --print-certs -v KamiTV.apk | grep -E 'Verified using|certificate DN|SHA-256 digest' | tr '\n' ' ')"
+          echo "::notice title=APK size::$(stat -c %s KamiTV.apk) bytes"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
