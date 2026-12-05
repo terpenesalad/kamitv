@@ -502,6 +502,7 @@
             <div class="srow"><label for="sHue">Tint</label><input type="range" id="sHue" min="-180" max="180" step="1"><span class="v" id="vHue"></span></div>
             <div class="srow"><label for="sWarm">Warmth</label><input type="range" id="sWarm" min="0" max="100" step="1"><span class="v" id="vWarm"></span></div>
           </div>
+          <div class="shint phonenote">Brightness, colour and tint are PC-only &mdash; phones can't apply them to video properly.</div>
           <div class="scard">
             <div class="srow"><label>Picture size</label><div class="seg" id="segFit"><button data-v="cover">Fill</button><button data-v="contain">Fit</button><button data-v="fill">Stretch</button></div></div>
           </div>
@@ -1448,9 +1449,11 @@
   function setOpacity(id,v){ var e=el(id); if(e) e.style.opacity=v; }
   function applySettings(){
     var s=settings;
-    var color="brightness("+s.brightness+"%) contrast("+s.contrast+"%) saturate("+s.saturation+"%) hue-rotate("+s.hue+"deg) sepia("+s.warmth+"%)";
-    /* the SVG glow/fringe filter is PC-only: Android's WebView draws filtered video at the wrong size and place */
-    vid.style.filter=((s.crt && !TOUCH && (s.bloom>0 || s.aberr>0))?"url(#crtfx) ":"")+color;
+    /* only the parts that differ from normal, so a default picture has no filter at all */
+    var color=(s.brightness!=100?"brightness("+s.brightness+"%) ":"")+(s.contrast!=100?"contrast("+s.contrast+"%) ":"")+
+      (s.saturation!=100?"saturate("+s.saturation+"%) ":"")+(s.hue?"hue-rotate("+s.hue+"deg) ":"")+(s.warmth?"sepia("+s.warmth+"%)":"");
+    /* phones get no video filter at all: Android's WebView draws any filtered <video> at the wrong size and place */
+    vid.style.filter=TOUCH ? "" : (((s.crt && (s.bloom>0 || s.aberr>0))?"url(#crtfx) ":"")+color).trim();
     vid.style.objectFit=(fitModes.indexOf(s.fit)>=0)?s.fit:"cover";
     app.classList.toggle("crt-off",!s.crt);
     app.classList.toggle("flick",s.crt&&s.flick);
@@ -2124,6 +2127,7 @@
   };
 
   ["sBloom","sAberr","tAberrX"].forEach(function(id){ var r=el(id).closest(".srow"); if(r) r.classList.add("nophone"); });
+  el("sBri").closest(".scard").classList.add("nophone"); el("picReset").classList.add("nophone");
   wireSettings(); wireOD(); wirePBar(); wireCC(); wireDock(); wireReminders(); wirePhone(); wireTouch(); applySettings();
   if(APP){
     el("appSrv").style.display="";

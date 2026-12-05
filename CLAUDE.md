@@ -181,9 +181,10 @@ legacy/                       old Chrome --disable-web-security .bat launchers (
   rebuilding channels was simpler.
 - Browsers can't decode HEVC or AC3. Tunarr transcodes its channels; external streams that need it go
   through the relay. Streams gated on a Referer/User-Agent (e.g. SBS) also need the relay.
-- Android WebView draws video with an SVG `filter: url(#crtfx)` at the wrong size/position (huge, shoved to the
-  bottom-right). So on touch devices the glow/aberration filter is never applied and those controls are hidden
-  (`.nophone`); scanlines/mask/vignette/flicker/hum are plain overlays and work everywhere.
+- Android WebView draws a `<video>` that has ANY CSS `filter` (even `brightness(100%)`, not just the SVG
+  `url(#crtfx)`) at the wrong size/position (huge, shoved to the bottom-right). Chrome on the phone is fine.
+  So on touch devices the video gets no filter at all, and the colour sliders + glow/aberration are hidden
+  (`.nophone`); on PC only non-default parts are added. Scanlines/mask/vignette/flicker/hum are overlays and work everywhere.
 - Only use legitimate public streams (iptv-org, i.mjh.nz, Free-TV/IPTV). No pirated IPTV or Xtream logins.
 
 ## Working style
