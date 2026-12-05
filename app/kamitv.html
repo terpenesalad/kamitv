@@ -386,6 +386,9 @@
   #infoCard{touch-action:pan-y}
   .gtab{white-space:nowrap}
   body.touch #guide.odtab .gfoot{display:none}
+  body.touch .nophone{display:none}
+  .phonenote{display:none}
+  body.touch .phonenote{display:block}
   body.app #dFull{display:none}
   body.app #power{display:none}
   body.touch #guide.show ~ .hint{display:none}
@@ -519,6 +522,7 @@
             <div class="srow"><label for="sAberr">Aberration</label><input type="range" id="sAberr" min="0" max="100" step="1"><span class="v" id="vAberr"></span></div>
             <div class="srow"><label for="sCurve">Vignette</label><input type="range" id="sCurve" min="0" max="100" step="1"><span class="v" id="vCurve"></span></div>
           </div>
+          <div class="shint phonenote">Glow and colour fringing are PC-only &mdash; phones can't draw them on video properly.</div>
           <div class="scard">
             <div class="srow tg"><div class="slab"><b>Extreme aberration</b><small>A broken, badly-converged set</small></div><div class="tog" id="tAberrX"></div></div>
             <div class="srow tg"><div class="slab"><b>Flicker</b><small>Subtle brightness flutter</small></div><div class="tog" id="tFlick"></div></div>
@@ -1445,7 +1449,8 @@
   function applySettings(){
     var s=settings;
     var color="brightness("+s.brightness+"%) contrast("+s.contrast+"%) saturate("+s.saturation+"%) hue-rotate("+s.hue+"deg) sepia("+s.warmth+"%)";
-    vid.style.filter=((s.crt && (s.bloom>0 || s.aberr>0))?"url(#crtfx) ":"")+color;
+    /* the SVG glow/fringe filter is PC-only: Android's WebView draws filtered video at the wrong size and place */
+    vid.style.filter=((s.crt && !TOUCH && (s.bloom>0 || s.aberr>0))?"url(#crtfx) ":"")+color;
     vid.style.objectFit=(fitModes.indexOf(s.fit)>=0)?s.fit:"cover";
     app.classList.toggle("crt-off",!s.crt);
     app.classList.toggle("flick",s.crt&&s.flick);
@@ -2118,6 +2123,7 @@
     if(guideOpen() && tab==="guide") renderGuide();
   };
 
+  ["sBloom","sAberr","tAberrX"].forEach(function(id){ var r=el(id).closest(".srow"); if(r) r.classList.add("nophone"); });
   wireSettings(); wireOD(); wirePBar(); wireCC(); wireDock(); wireReminders(); wirePhone(); wireTouch(); applySettings();
   if(APP){
     el("appSrv").style.display="";
