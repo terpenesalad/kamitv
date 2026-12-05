@@ -3,5 +3,7 @@
   "tunarrUrl": "http://localhost:8000",
   "startFullscreen": false,
   "tunarrExe": "",
-  "tunarrArgs": []
+  "tunarrArgs": [],
+  "phoneServer": true,
+  "phonePort": 8100
 }

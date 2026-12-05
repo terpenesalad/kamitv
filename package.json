@@ -18,6 +18,8 @@
     "productName": "KamiTV",
     "files": [
       "main.js",
+      "server.js",
+      "preload.js",
       "app/**/*"
     ],
     "extraResources": [

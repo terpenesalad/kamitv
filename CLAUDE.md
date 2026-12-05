@@ -17,13 +17,18 @@ chromatic aberration incl. an "extreme" broken-CRT mode, vignette, flicker, hum 
 ## Repo layout
 
 ```
-main.js                       Electron main: window, webSecurity off (no CORS), autoplay, optional config.json
+main.js                       Electron main: window, webSecurity off (no CORS), autoplay, optional config.json,
+                              phone server, tray, single-instance lock, start-with-Windows (--tray)
+server.js                     phone server (plain Node, no Electron imports, testable with node)
+preload.js                    window.kamiHost bridge: phoneInfo / phoneSet / shareSources
 package.json                  electron + electron-builder config (NSIS installer + portable, icon build/icon.ico)
 app/kamitv.html               the entire front-end in one file (HTML/CSS/JS, fonts embedded)
 app/vendor/                   hls.min.js + mpegts.js bundled locally so playback works with no internet
+app/manifest.webmanifest, app/icon-*.png   phone home-screen icon
 build/icon.svg, .ico, .png     app icon (svg is the source; .ico has 16-256px renders)
 tools/KamiTV Stream Relay.bat FFmpeg relay for streams the browser can't play
-config.example.json           copy to config.json next to the exe: tunarrUrl, startFullscreen, tunarrExe (auto-launch)
+config.example.json           copy to config.json next to the exe: tunarrUrl, startFullscreen, tunarrExe (auto-launch),
+                              phoneServer (false = off), phonePort (default 8100)
 legacy/                       old Chrome --disable-web-security .bat launchers (superseded)
 .github/workflows/build.yml   CI: build + publish Release
 ```
@@ -88,12 +93,38 @@ legacy/                       old Chrome --disable-web-security .bat launchers (
   t subtitles - space play/pause - left/right seek or browse - -/= volume - m mute - z or middle-click fit -
   c CRT - s settings - r reminder - f or double-click fullscreen.
 
+## Phone version
+
+- **Server** (`server.js`, started by main.js, port 8100, all interfaces): `/` redirects to `/_kami/` (the app
+  folder); `/_kami/host.json` says whether Jellyfin is set up; `/_jf/*` proxies Jellyfin; everything else proxies
+  Tunarr. GET/HEAD only. Tunarr gets the phone's Host header so its M3U/playlist URLs point back at the proxy;
+  text responses also have `localhost`/`127.0.0.1` origins rewritten. Jellyfin is limited to `/Users|Items|Shows|Videos`,
+  the proxy swaps in the real API key and scrubs it from playlists (the phone only ever sends `api_key=kamitv`).
+  Closing the phone's connection aborts the upstream request so Tunarr/Jellyfin stop transcoding.
+- **Settings** live in `%APPDATA%\KamiTV\phone.json` (`enabled, port, tunarrUrl, jfUrl, jfKey`). The desktop page
+  pushes its Tunarr URL + Jellyfin URL/key there via `kamiHost.shareSources` on start and on connect.
+- **Tray:** while phone viewing is on, closing the window keeps the app alive in the tray (window is destroyed,
+  so nothing plays in the background). Tray menu: open, phone addresses (click copies), Start with Windows, Quit.
+  Start with Windows launches with `--tray` (no window). A second launch just opens the window.
+- **Front-end:** `SERVED` = page loaded from `/_kami/` over http -> Tunarr URL = origin, Jellyfin = origin + `/_jf`,
+  own Jellyfin `DeviceId` (`kami_device`), Sources pane replaced by a note. `TOUCH` = `(pointer:coarse)` ->
+  `body.touch`, phone defaults (fit contain, bloom/aberration 0 so the SVG filter is skipped), swipe up/down =
+  channel, tap = toggle buttons (dock gains Info + On Demand, loses volume), double-tap sides = skip in On Demand,
+  guide: tap/tap-again to watch, hold (520ms) = info card with Watch/Remind buttons, drag = scroll rows/programmes.
+  Android back closes overlays (one history entry while anything is open; see `syncHistory`).
+- Over plain http Chrome won't install it as a real PWA; the home-screen icon opens a tab and the power tap goes
+  fullscreen. Real PWA would need HTTPS (e.g. `tailscale serve`).
+
 ## Testing changes
 
 - `node --check` on the extracted `<script>` for syntax.
 - For UI: run a tiny fake Tunarr (python http.server serving an M3U + XMLTV with odd programme
   lengths, CORS `*`), open the page in headless Chromium via Playwright with `--disable-web-security`,
   click `#power`, press keys, screenshot. Chromium is preinstalled at /opt/pw-browsers.
+- For the phone server: run `server.js` with plain node against a fake Tunarr (:8000) + fake Jellyfin (:8096),
+  then Playwright with `devices["Pixel 7"]`; swipes via CDP `Input.dispatchTouchEvent`. Requesting fullscreen
+  breaks `set_viewport_size`, so use a new context for landscape. Electron itself runs here under `xvfb-run`
+  (`npm install`, then `electron . --no-sandbox --remote-debugging-port=9333`, drive it with `connect_over_cdp`).
 - For audio: play quiet/loud test tones and measure output RMS with an AnalyserNode on the node
   connected to `AudioContext.destination`.
 
@@ -116,7 +147,8 @@ legacy/                       old Chrome --disable-web-security .bat launchers (
 - Uses Foxtel-style Time Slots with Pad Times (:00/:30), a 1960s US ads file as filler, and a test-pattern
   fallback with a 50/100 Hz hum soundtrack.
 - **Remote viewing:** a friend in another house watches via a Tailscale share of the host machine and sets
-  KamiTV's Tunarr URL to the host's Tailscale `100.x` address on port 8000. Never port-forward 8000/8096.
+  KamiTV's Tunarr URL to the host's Tailscale `100.x` address on port 8000. Never port-forward 8000/8096/8100.
+- **Phone:** owner has a Pixel 11. Opens `http://<host Tailscale or LAN IP>:8100` in Chrome.
 
 ## Lessons learned
 
@@ -138,5 +170,5 @@ pushed so CI publishes a Release. Explain in plain language, give honest caveats
 - First-run "Where's your Tunarr server?" prompt (useful for friends).
 - Bump package.json's version each release so the installer filename matches the tag.
 - Code signing, to remove the SmartScreen warning.
-- Phone viewing: the Jellyfin app over Tailscale works today. A KamiTV mobile version would need a reverse
-  proxy (one origin, no CORS) plus a touch UI.
+- Phone: on-screen number pad for channel entry; HTTPS via `tailscale serve` for a real installable PWA;
+  Tailscale-shared friends can reach :8100 too (it's read-only, but worth knowing).

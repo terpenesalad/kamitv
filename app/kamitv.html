@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KamiTV</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
 <script src="vendor/hls.min.js"></script>
 <script src="vendor/mpegts.js"></script>
 <style>
@@ -329,6 +334,87 @@
   .remitem .ri small{color:#7e90a8;font-size:12px}
   .remitem button{font-family:inherit;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#cdd8ec;border-radius:8px;width:30px;height:30px;cursor:pointer}
   .remitem button:hover{border-color:#f08a7e;color:#fff}
+
+  /* ---------- phones / touch screens ---------- */
+  html,body{overscroll-behavior:none}
+  #vid,#banner,#gRows{touch-action:none}
+  #guide,#dock,#pbar,#infoCard,#power{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  .gright{display:flex;align-items:center;gap:14px}
+  .gclose{display:none;font-family:inherit;width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);color:#dbe4f2;font-size:16px;cursor:pointer}
+  .dbtn.touchonly{display:none}
+  .ic-btns{display:none;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .ic-btns button{font-family:inherit;display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#e7eefb;border-radius:12px;padding:11px 16px;font-size:15px;font-weight:600;cursor:pointer}
+  .ic-btns button.pri{background:var(--gold);border-color:var(--gold);color:#1b1405}
+  .ic-btns button.on{border-color:var(--gold);color:var(--gold)}
+  .ic-btns button svg{width:18px;height:18px}
+  .ic-btns button[disabled]{opacity:.35}
+  .phaddr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+  .phaddr .u{flex:1;min-width:0;font-size:16px;font-weight:600;color:#fff;letter-spacing:.01em;font-variant-numeric:tabular-nums;-webkit-user-select:all;user-select:all}
+  .phaddr small{display:block;font-size:11.5px;font-weight:500;color:#7e90a8;letter-spacing:0}
+  .tchkeys{display:grid;grid-template-columns:max-content 1fr;gap:10px 18px;font-size:13px;color:#cdd8ec;padding:14px 0}
+  .tchkeys b{color:#fff;font-weight:600}
+  body.touch .gclose{display:inline-flex;align-items:center;justify-content:center}
+  body.touch .dvol{display:none}
+  body.touch .dbtn.touchonly{display:flex}
+  body.touch .dbtn{width:52px;height:52px;border-radius:16px}
+  body.touch .ic-btns{display:flex}
+  body.touch #infoCard .ic-close{display:none}
+  body.touch #pbMute{display:none}
+  body.touch #power small{font-size:15px}
+  body.touch .gfoot .keyhelp{display:none}
+  .gfoot .touchhelp{display:none}
+  body.touch .gfoot .touchhelp{display:block}
+  body.touch #banner{padding-bottom:calc(26px + env(safe-area-inset-bottom))}
+  body.touch #dock{bottom:calc(clamp(18px,3.6vh,42px) + env(safe-area-inset-bottom));right:calc(clamp(14px,2.6vw,46px) + env(safe-area-inset-right))}
+  body.touch #dock.raised{bottom:calc(clamp(18px,3.6vh,42px) + 74px + env(safe-area-inset-bottom))}
+  #infoCard{touch-action:pan-y}
+  .gtab{white-space:nowrap}
+  body.touch #guide.odtab .gfoot{display:none}
+  body.touch #guide.show ~ .hint{display:none}
+  /* keep the banner text clear of the on-screen buttons */
+  body.touch #banner{padding-right:calc(330px + env(safe-area-inset-right))}
+  @media (orientation:portrait){ body.touch #banner{padding-right:18px;padding-bottom:calc(104px + env(safe-area-inset-bottom))} }
+  /* a 16:9 picture on a phone held upright: show all of it, don't crop */
+  @media (orientation:portrait){ body.touch video:not(.pip){object-fit:contain !important} }
+  @media (max-width:760px),(max-height:500px){
+    #guide{padding:calc(12px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+    .gtab{font-size:18px}
+    .gtabs{gap:16px}
+    .ghead .clock{font-size:13px}
+    .gtimes{padding:6px 8px 8px;column-gap:8px;font-size:12px}
+    .grows{gap:5px;padding:4px 0}
+    .grow{padding:0 8px;column-gap:8px;border-radius:12px;min-height:46px}
+    .gtrack{height:42px}
+    .gch{gap:8px}
+    .gch .cn{min-width:0;font-size:15px}
+    .gch .cnm{font-size:14px}
+    .clogo{max-width:42px;height:24px}
+    .gprog{padding:0 8px;border-radius:9px}
+    .gprog .pt{font-size:13px}
+    .gprog .ptm{font-size:10.5px}
+    .brand{display:none}
+    .gfoot{padding:4px 8px 0;font-size:12px}
+    video.pip{top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));width:clamp(120px,30vw,190px);border-radius:10px}
+    body.touch .gright{margin-right:calc(clamp(120px,30vw,190px) + 4px)}
+    #infoCard .ic-desc{max-width:100%;max-height:26vh}
+    #infoCard{padding-left:calc(20px + env(safe-area-inset-left));padding-right:calc(20px + env(safe-area-inset-right));padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+    #pbar{gap:8px;padding:12px calc(12px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+    #pbar button{padding:9px 10px;min-width:42px}
+    #pbar .pbtime{font-size:11.5px;min-width:36px}
+    #banner{padding-left:calc(18px + env(safe-area-inset-left));padding-right:18px}
+    .odgrid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+    .odcat{min-height:80px;font-size:18px}
+  }
+  @media (max-width:520px){
+    .gch .cnm{display:none}
+    .gtab{font-size:16px}
+    .gtabs{gap:14px}
+    .ghead .clock{display:none}
+    #pbBack,#pbFwd{display:none}
+  }
+  @media (orientation:portrait) and (max-width:760px){
+    body.touch .ghead{min-height:calc(clamp(120px,30vw,190px) * 9 / 16 + 6px);align-items:flex-start}
+  }
 </style>
 </head>
 <body>
@@ -344,7 +430,7 @@
   <div id="guide">
     <div class="ghead">
       <div class="gtabs"><button class="gtab on" data-tab="guide">TV GUIDE</button><button class="gtab" data-tab="od">ON DEMAND</button></div>
-      <div class="clock" id="gClock"></div>
+      <div class="gright"><div class="clock" id="gClock"></div><button class="gclose" id="gClose" aria-label="Close guide">&#x2715;</button></div>
     </div>
     <div id="epgView">
       <div class="gtimes" id="gTimes"></div>
@@ -356,7 +442,7 @@
       <div id="odGrid" class="odgrid"></div>
     </div>
     <div class="gfoot">
-      <div>Press <span class="pill">SELECT</span> to watch &nbsp;·&nbsp; <span class="pill">↑ ↓</span> channel &nbsp;·&nbsp; <span class="pill">◄ ►</span> programmes &nbsp;·&nbsp; <span class="pill">i</span> info &nbsp;·&nbsp; <span class="pill">R</span> remind &nbsp;·&nbsp; <span class="pill">GUIDE</span> to close</div>
+      <div class="touchhelp">Tap a show to pick it, tap again to watch &middot; hold for details &middot; drag to scroll</div><div class="keyhelp">Press <span class="pill">SELECT</span> to watch &nbsp;·&nbsp; <span class="pill">↑ ↓</span> channel &nbsp;·&nbsp; <span class="pill">◄ ►</span> programmes &nbsp;·&nbsp; <span class="pill">i</span> info &nbsp;·&nbsp; <span class="pill">R</span> remind &nbsp;·&nbsp; <span class="pill">GUIDE</span> to close</div></div>
       <div class="brand"><b id="brandName">MYTV</b><br><span>mindless</span></div>
     </div>
   </div>
@@ -472,13 +558,24 @@
         <section class="spane" data-sec="sources">
           <h3>Sources</h3>
           <p class="sdesc">Where KamiTV gets its channels and On Demand library from.</p>
-          <div class="scard">
+          <div class="scard" id="srcServed" style="display:none">
+            <div class="shd">Connected through your PC</div>
+            <div class="shint">This screen gets its channels and On Demand from KamiTV on your PC, so there's nothing to set up here. To change servers, use Settings on the PC.</div>
+          </div>
+          <div class="scard" id="srcPhone" style="display:none">
+            <div class="shd">Watch on your phone</div>
+            <div class="srow tg" id="phOnRow"><div class="slab"><b>Let phones connect</b><small>Phones on your Wi-Fi or Tailscale open one of the addresses below in Chrome</small></div><div class="tog" id="tPhone"></div></div>
+            <div id="phAddrs"></div>
+            <div class="srow tg" id="phLoginRow"><div class="slab"><b>Start with Windows</b><small>Waits quietly in the tray, so your phone works even when this window is closed</small></div><div class="tog" id="tLogin"></div></div>
+            <div class="shint" id="phHint"></div>
+          </div>
+          <div class="scard" id="srcTunarr">
             <div class="shd">Live TV &middot; Tunarr</div>
             <div class="srow"><label for="tnUrl">Server URL</label><input class="sinput" id="tnUrl" placeholder="http://localhost:8000"></div>
             <div class="sbtns"><button class="sbtn" id="tnConnect">Reconnect</button></div>
             <div class="shint" id="tnStatus">Watching from another house? Use the host's Tailscale address, e.g. http://100.x.x.x:8000</div>
           </div>
-          <div class="scard">
+          <div class="scard" id="srcJf">
             <div class="shd">On Demand &middot; Jellyfin</div>
             <div class="srow"><label for="jfUrl">Server URL</label><input class="sinput" id="jfUrl" placeholder="http://localhost:8096"></div>
             <div class="srow"><label for="jfKey">API key</label><input class="sinput" id="jfKey" type="password" placeholder="Jellyfin API key"></div>
@@ -490,6 +587,15 @@
         <section class="spane" data-sec="keys">
           <h3>Shortcuts</h3>
           <p class="sdesc">Everything works from the keyboard (or a remote that sends these keys).</p>
+          <div class="scard" id="touchKeys" style="display:none"><div class="tchkeys">
+            <b>Swipe up / down</b><span>Next / previous channel</span>
+            <b>Tap</b><span>Show what's on and the buttons</span>
+            <b>Double-tap left / right</b><span>Back 10s / forward 30s (On Demand)</span>
+            <b>Guide: tap, tap again</b><span>Pick a show, then watch it</span>
+            <b>Guide: hold</b><span>Details and reminders</span>
+            <b>Guide: drag</b><span>Scroll channels and times</span>
+            <b>Back</b><span>Closes whatever's open</span>
+          </div></div>
           <div class="scard"><div class="keys">
             <span><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>wheel</kbd></span><span>Change channel</span>
             <span><kbd>0&ndash;9</kbd><kbd>Enter</kbd></span><span>Go to a channel number</span>
@@ -520,7 +626,9 @@
       </div>
       <button class="dbtn" id="dVolBtn" title="Volume" aria-label="Volume"></button>
     </div>
+    <button class="dbtn touchonly" id="dInfo" aria-label="What's on" data-ico="info"></button>
     <button class="dbtn" id="dGuide" title="TV Guide (g)" aria-label="TV Guide" data-ico="guide"></button>
+    <button class="dbtn touchonly" id="dOD" aria-label="On Demand" data-ico="film"></button>
     <button class="dbtn" id="dSet" title="Settings (s)" aria-label="Settings" data-ico="sliders"></button>
     <button class="dbtn" id="dFull" title="Fullscreen (f)" aria-label="Fullscreen" data-ico="full"></button>
   </div>
@@ -548,6 +656,7 @@
     <h2 id="icTitle"></h2>
     <div class="ic-sub" id="icSub"></div>
     <div class="ic-desc" id="icDesc"></div>
+    <div class="ic-btns" id="icBtns"></div>
     <div class="ic-close" id="icClose">press i again to close</div>
   </div>
   <div class="hint" id="hint">GUIDE: g &nbsp; ON DEMAND: o &nbsp; CHANNEL: ↑ ↓ &nbsp; PLAY/SEEK: space ← → &nbsp; INFO: i &nbsp; SUBS: t &nbsp; VOLUME: − = &nbsp; MUTE: m &nbsp; FIT: z / middle-click &nbsp; SETTINGS: s &nbsp; FULLSCREEN: f</div>
@@ -580,14 +689,26 @@
   "use strict";
   var app=document.getElementById("app"), vid=document.getElementById("vid");
   var QS=new URLSearchParams(location.search);
+  /* SERVED = opened from the phone server on the KamiTV PC (http://<pc>:8100/_kami/): Tunarr and
+     Jellyfin come through that same address, so no URLs, keys or CORS to sort out. */
+  var SERVED=/^https?:$/.test(location.protocol) && /^\/_kami(\/|$)/.test(location.pathname);
+  var TOUCH=!!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
+  if(TOUCH) document.body.classList.add("touch");
   /* a URL typed into Settings (or the No-signal screen) wins over config.json's ?url= */
   var CONFIG={ url:((localStorage.getItem("tunarr_url_pinned")==="1") && localStorage.getItem("tunarr_url")) || QS.get("url") || localStorage.getItem("tunarr_url") || "http://localhost:8000",
                brand:(new URLSearchParams(location.search).get("brand")) || localStorage.getItem("tunarr_brand") || "KamiTV" };
+  if(SERVED) CONFIG.url=location.origin;
   document.getElementById("brandName").textContent=CONFIG.brand;
   var channels=[], idx=0, sel={r:0,at:0,w:0}, hls=null, mpeg=null, started=false, bannerTimer=null, hintTimer=null, volTimer=null, actx=null, srcNode=null, gainNode=null;
   var DEFAULTS={brightness:100,contrast:100,saturation:100,hue:0,warmth:0,crt:true,scan:45,mask:30,bloom:35,aberr:22,aberrX:false,curve:55,flick:false,hum:true,boost:100,level:true,fit:"cover",remLead:1};
+  /* phones: show the whole picture, and skip the glow/colour-fringe filter (heavy on a phone GPU) */
+  if(TOUCH){ DEFAULTS.fit="contain"; DEFAULTS.bloom=0; DEFAULTS.aberr=0; }
   var settings=Object.assign({}, DEFAULTS, (function(){try{return JSON.parse(localStorage.getItem("tv_settings")||"{}");}catch(e){return {};}})());
   var JF={url:localStorage.getItem("jf_url")||"",key:localStorage.getItem("jf_key")||"",user:localStorage.getItem("jf_user")||""};
+  /* through the phone server the PC adds the real API key; "kamitv" is just a placeholder */
+  if(SERVED){ JF.url=location.origin+"/_jf"; JF.key="kamitv"; }
+  var DEVICE_ID="retrotv";
+  if(SERVED){ DEVICE_ID=localStorage.getItem("kami_device")||("kamitv-"+Math.random().toString(36).slice(2,10)); try{ localStorage.setItem("kami_device",DEVICE_ID); }catch(e){} }
   var tab="guide", od={stack:[]}, mode="live", odTitle="", odItemId=null, subsOn=false;
   /* subtitle mode: off | foreign (auto-on when the audio isn't English) | always */
   var subMode=localStorage.getItem("tv_submode")||(localStorage.getItem("tv_subpref")==="0"?"off":"foreign");
@@ -628,6 +749,10 @@
     }catch(err){
       if(quiet) return false;
       if(customCh && customCh.length){ baseChannels=[]; rebuildChannels(); el("status").classList.remove("show"); return true; }
+      if(SERVED){
+        el("statusMsg").textContent="Your KamiTV PC answered, but Tunarr didn't. Make sure Tunarr is running on the PC, then tap Tune in.";
+        el("urlInput").style.display="none"; el("status").classList.add("show"); return false;
+      }
       el("statusMsg").textContent="Couldn't reach Tunarr at "+base+". Check the address, make sure Tunarr is running, and if the address is right but it still won't load, use the launcher from the setup notes (the browser is blocking the cross-site request).";
       el("urlInput").value=CONFIG.url;
       el("status").classList.add("show");
@@ -647,11 +772,12 @@
         if(comma>-1) cur.name=ln.slice(comma+1).trim();
       } else if(ln && ln[0]!=="#" && cur){
         var url=ln; if(url.indexOf("http")!==0) url=base+(url[0]==="/"?"":"/")+url;
+        url=servedUrl(url);
         out.push({
           number: cur.attrs["tvg-chno"] || cur.attrs["channel-number"] || String(out.length+1),
           name: cur.attrs["tvg-name"] || cur.name || "Channel",
           id: cur.attrs["tvg-id"] || cur.attrs["tvg-name"] || cur.name,
-          logo: (function(l){return l&&l.indexOf("http")!==0?base+(l[0]==="/"?"":"/")+l:l;})(cur.attrs["tvg-logo"]||""),
+          logo: servedUrl((function(l){return l&&l.indexOf("http")!==0?base+(l[0]==="/"?"":"/")+l:l;})(cur.attrs["tvg-logo"]||"")),
           url: url, progs: []
         });
         cur=null;
@@ -661,6 +787,11 @@
     return out;
   }
 
+  /* the phone can't reach "localhost" on the PC: send those through the phone server instead */
+  function servedUrl(u){
+    if(!SERVED || !u) return u;
+    return u.replace(/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(?=\/|$)/i, location.origin);
+  }
   function xmltvDate(s){
     var m=/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})\s*([+\-]\d{4})?/.exec(s||"");
     if(!m) return null;
@@ -729,7 +860,7 @@
         vid.src=url; vid.play().catch(function(){});
       }
     }catch(e){ vid.src=url; vid.play().catch(function(){}); }
-    mode="live"; el("pbar").classList.remove("show"); showBanner(); showDock();
+    mode="live"; el("pbar").classList.remove("show"); showBanner(); if(!TOUCH) showDock();
     if(el("infoCard").classList.contains("show") && !el("guide").classList.contains("show")) detailLive();
   }
 
@@ -762,7 +893,8 @@
   function selProg(ch){ return (ch&&ch.progs&&ch.progs.length)? progAt(ch,new Date(gFocus())) : null; }
   function renderGuide(){
     el("gClock").textContent=clockStr();
-    document.documentElement.style.setProperty("--cw","clamp(160px,20vw,340px)");
+    var small=window.innerWidth<=760||window.innerHeight<=500;
+    document.documentElement.style.setProperty("--cw", window.innerWidth<=520?"96px":(small?"clamp(130px,26vw,200px)":"clamp(160px,20vw,340px)"));
     gEnsureVisible();
     var w0=sel.w, w1=w0+GWIN, now=Date.now(), base=guideBase();
     var nowPct=(now>=w0&&now<w1)?((now-w0)/GWIN*100):-1;
@@ -774,8 +906,10 @@
 
     var len=channels.length;
     if(!len){ el("gRows").innerHTML=""; return; }
-    var rowH=Math.min(84,Math.max(42,window.innerHeight*0.062))+7;
-    var n=Math.max(5,Math.floor(window.innerHeight*0.74/rowH)); if(n%2===0) n--;
+    var rowH=small?52:Math.min(84,Math.max(42,window.innerHeight*0.062))+7;
+    var n=Math.max(5,Math.floor(window.innerHeight*0.74/rowH));
+    if(small){ var avail=el("gRows").clientHeight; if(avail>rowH*3) n=Math.max(3,Math.floor((avail+6)/rowH)); }
+    if(n%2===0) n--;
     var half=(n-1)/2, html="";
     for(var k2=0;k2<n;k2++){
       var r=(((sel.r-half+k2)%len)+len)%len;
@@ -813,12 +947,13 @@
     el("odView").style.display=g?"none":"";
     [].forEach.call(document.querySelectorAll(".gtab"),function(b){ b.classList.toggle("on",b.dataset.tab===tab); });
     el("vid").classList.toggle("pip", g);
+    el("guide").classList.toggle("odtab", !g);
     if(g){ sel.r=idx; sel.at=Date.now(); sel.w=0; renderGuide(); } else { odRoot(); }
   }
   function switchTab(t){ tab=t; showView(); }
   function toggleGuide(force){
     var g=el("guide"), show=(force!==undefined)?force:!g.classList.contains("show");
-    if(show){ showView(); g.classList.add("show"); hideDock(); el("pbar").classList.remove("show"); el("chentry").classList.remove("show"); chBuf=""; clearTimeout(chTimer); } else { g.classList.remove("show"); el("vid").classList.remove("pip"); }
+    if(show){ showView(); g.classList.add("show"); if(tab==="guide") renderGuide(); hideDock(); el("pbar").classList.remove("show"); el("chentry").classList.remove("show"); chBuf=""; clearTimeout(chTimer); } else { g.classList.remove("show"); el("vid").classList.remove("pip"); }
   }
 
   /* ---------- on demand (jellyfin) ---------- */
@@ -837,7 +972,7 @@
   function odMsg(t){ el("odMsg").textContent=t||""; el("odMsg").style.display=t?"":"none"; }
   function odRoot(){
     od.stack=[]; el("odCrumb").textContent="On Demand";
-    if(!JF.url||!JF.key){ odMsg("Add your Jellyfin server URL and API key in Settings (press s) to browse On Demand."); odSet(""); return; }
+    if(!JF.url||!JF.key){ odMsg(SERVED?"On Demand isn't set up yet. On your PC, open KamiTV \u2192 Settings \u2192 Sources and connect Jellyfin.":"Add your Jellyfin server URL and API key in Settings (press s) to browse On Demand."); odSet(""); return; }
     odMsg(""); odSet('<div class="odcat" data-cat="Movie">Movies</div><div class="odcat" data-cat="Series">TV Shows</div>');
   }
   async function jfUserCandidates(){
@@ -886,7 +1021,7 @@
   }
   function playJellyfin(id,title,subIndex,startSec){
     stopPlayers(); agcReset();
-    var u=clean(JF.url)+"/Videos/"+id+"/master.m3u8?api_key="+encodeURIComponent(JF.key)+"&MediaSourceId="+id+"&VideoCodec=h264&AudioCodec=aac,mp3&TranscodingProtocol=hls&TranscodingContainer=ts&DeviceId=retrotv&PlaySessionId="+Date.now();
+    var u=clean(JF.url)+"/Videos/"+id+"/master.m3u8?api_key="+encodeURIComponent(JF.key)+"&MediaSourceId="+id+"&VideoCodec=h264&AudioCodec=aac,mp3&TranscodingProtocol=hls&TranscodingContainer=ts&DeviceId="+encodeURIComponent(DEVICE_ID)+"&PlaySessionId="+Date.now();
     if(subIndex!=null && subIndex>=0) u+="&SubtitleStreamIndex="+subIndex+"&SubtitleMethod=Encode";
     if(startSec && startSec>1) u+="&StartTimeTicks="+Math.floor(startSec*10000000);
     try{
@@ -1118,7 +1253,27 @@
     return jfGet("/Items?ids="+id+(uid?("&userId="+uid):"")+"&Fields=Overview,Genres").then(function(d){ return (d.Items&&d.Items[0])||null; });
   }
   function isNowProg(p){ var n=new Date(); return !!(p&&p.start&&p.stop&&n>=p.start&&n<p.stop); }
-  function setCardHint(t){ var e=el("icClose"); if(e) e.textContent=t; }
+  function setCardHint(t){ var e=el("icClose"); if(e) e.textContent=t; cardButtons(); }
+  /* touch screens: buttons instead of key hints on the info card */
+  function cardButtons(){
+    var box=el("icBtns"); if(!box) return;
+    if(!TOUCH){ box.innerHTML=""; return; }
+    var b=[], t=cardCtx.type;
+    if(t==="live"||t==="odep"){
+      b.push('<button data-act="prev"'+(cardCtx.i<=0?' disabled':'')+'>\u2039 '+(t==="live"?"Earlier":"Previous")+'</button>');
+      b.push('<button data-act="next"'+(cardCtx.i>=cardCtx.list.length-1?' disabled':'')+'>'+(t==="live"?"Later":"Next")+' \u203a</button>');
+    }
+    if(t==="odep"){ var ep=cardCtx.list[cardCtx.i]; if(ep && ep.Id!==odItemId) b.push('<button class="pri" data-act="playep">\u25b6 Play this one</button>'); }
+    var rc=null, rp=null;
+    if(t==="live"){ rc=cardCtx.ch; rp=cardCtx.list[cardCtx.i]; }
+    if(t==="guide"){ rc=channels[sel.r]; rp=cardCtx.p; b.push('<button class="pri" data-act="watch">\u25b6 Watch '+escHtml(rc?rc.number:"")+'</button>'); }
+    if(rc && rp && rp.start && rp.start.getTime()>Date.now()){
+      var on=hasReminder(rc,rp);
+      b.push('<button data-act="remind"'+(on?' class="on"':'')+'>'+ICO.bell+(on?"Reminder set":"Remind me")+'</button>');
+    }
+    b.push('<button data-act="close">Close</button>');
+    box.innerHTML=b.join("");
+  }
   function renderLiveCard(){
     var ch=cardCtx.ch, p=cardCtx.list[cardCtx.i];
     el("icKicker").textContent=ch.number+" \u00b7 "+ch.name+(isNowProg(p)?"  \u2022  ON NOW":"")+(hasReminder(ch,p)?"  \u2022  REMINDER SET":"");
@@ -1177,8 +1332,8 @@
   function openDetail(){ if(mode==="od" && odItemId) detailOD(); else detailLive(); }
   function guideInfo(){
     var ch=channels[sel.r]; if(!ch) return;
-    cardCtx={type:"none",list:[],i:0};
     var p=selProg(ch)||nextProg(ch,new Date(gFocus()))||progAt(ch,new Date());
+    cardCtx={type:"guide",list:[],i:0,p:p};
     el("icKicker").textContent=ch.number+" \u00b7 "+ch.name+(hasReminder(ch,p)?"  \u2022  REMINDER SET":"");
     el("icTitle").textContent=p?p.title:ch.name;
     el("icSub").textContent=(p&&p.start&&p.stop)?(ampm(p.start)+" \u2013 "+ampm(p.stop)):"";
@@ -1198,6 +1353,7 @@
     el("jfStatus").textContent="Connecting\u2026";
     try{
       var users=await jfGet("/Users"); JF.user=(users&&users[0]&&users[0].Id)||""; localStorage.setItem("jf_user",JF.user);
+      shareSources();
       el("jfStatus").textContent=JF.user?("Connected as "+(users[0].Name||"user")+". Open the On Demand tab."):"Connected, but no user profile was returned.";
     }catch(e){ el("jfStatus").textContent="Couldn't connect ("+e.message+"). Check URL/key, and launch via the .bat for cross-site access."; }
   }
@@ -1266,7 +1422,7 @@
   function applySettings(){
     var s=settings;
     var color="brightness("+s.brightness+"%) contrast("+s.contrast+"%) saturate("+s.saturation+"%) hue-rotate("+s.hue+"deg) sepia("+s.warmth+"%)";
-    vid.style.filter=(s.crt?"url(#crtfx) ":"")+color;
+    vid.style.filter=((s.crt && (s.bloom>0 || s.aberr>0))?"url(#crtfx) ":"")+color;
     vid.style.objectFit=(fitModes.indexOf(s.fit)>=0)?s.fit:"cover";
     app.classList.toggle("crt-off",!s.crt);
     app.classList.toggle("flick",s.crt&&s.flick);
@@ -1351,6 +1507,7 @@
     [].forEach.call(document.querySelectorAll("#snav button"),function(b){ b.classList.toggle("on",b.dataset.sec===sec); });
     [].forEach.call(document.querySelectorAll("#setp .spane"),function(p){ p.classList.toggle("on",p.dataset.sec===sec); });
     el("setp").querySelector(".spanes").scrollTop=0;
+    if(sec==="sources") phoneRefresh();
   }
   function toggleSettings(force,sec){
     var p=el("setp"), show=(force!==undefined)?force:!p.classList.contains("show");
@@ -1372,6 +1529,7 @@
       return;
     }
     try{ localStorage.setItem("tunarr_url",u); localStorage.setItem("tunarr_url_pinned","1"); }catch(e){}
+    shareSources();
     st.className="shint ok"; st.textContent="Connected — "+baseChannels.length+" channel"+(baseChannels.length===1?"":"s")+" loaded.";
     var to=0; for(var i=0;i<channels.length;i++){ if(channels[i].number===curNum){ to=i; break; } }
     if(started && mode==="live") playChannel(to); else idx=to;
@@ -1426,6 +1584,8 @@
     keys:svg('<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'),
     guide:svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>'),
     sliders:svg('<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'),
+    info:svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'),
+    film:svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>'),
     full:svg('<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>')
   };
 
@@ -1477,6 +1637,8 @@
     track.addEventListener("pointerup",end); track.addEventListener("pointercancel",end);
     wrap.addEventListener("wheel",function(e){ e.preventDefault(); e.stopPropagation(); volPop(true); armDock(); setVolAbs(vid.volume+(e.deltaY<0?0.05:-0.05)); },{passive:false});
     el("dGuide").addEventListener("click",function(){ tab="guide"; toggleGuide(true); });
+    el("dOD").addEventListener("click",function(){ tab="od"; toggleGuide(true); });
+    el("dInfo").addEventListener("click",function(){ hideDock(); el("pbar").classList.remove("show"); openDetail(); });
     el("dSet").addEventListener("click",function(){ toggleSettings(true); });
     el("dFull").addEventListener("click",goFull);
     vid.addEventListener("volumechange",function(){ syncVolUI(); try{ localStorage.setItem("tv_volume",String(vid.volume)); }catch(e){} });
@@ -1505,7 +1667,7 @@
       remSave(); toast("Reminder set · "+(p.title||"")+" · "+whenStr(p.start.getTime()),2600);
     }
     if(guideOpen() && tab==="guide") renderGuide();
-    if(el("infoCard").classList.contains("show")){ if(cardCtx.type==="live") renderLiveCard(); else if(guideOpen()&&tab==="guide") guideInfo(); }
+    if(el("infoCard").classList.contains("show")){ if(cardCtx.type==="live") renderLiveCard(); else if(guideOpen()&&tab==="guide") guideInfo(); else cardButtons(); }
   }
   function renderRemList(){
     var n=reminders.filter(function(r){ return !r.fired; }).length;
@@ -1585,6 +1747,7 @@
     });
     el("guide").addEventListener("contextmenu",function(e){
       if(tab!=="guide") return;
+      if(TOUCH && Date.now()-lastTouch<1500){ e.preventDefault(); return; }   /* hold = details on phones (see touch code) */
       var row=e.target.closest(".grow"), pr=e.target.closest(".gprog"); if(!row||!pr) return;
       e.preventDefault();
       sel.r=parseInt(row.dataset.r,10); if(pr.dataset.at) sel.at=parseInt(pr.dataset.at,10);
@@ -1598,6 +1761,7 @@
     var ic=el("infoCard").classList.contains("show");
     if(guideOpen() && tab==="guide"){ var ch=channels[sel.r]; toggleReminder(ch, selProg(ch)||nextProg(ch,new Date(gFocus()))); return; }
     if(ic && cardCtx.type==="live"){ toggleReminder(cardCtx.ch, cardCtx.list[cardCtx.i]); return; }
+    if(ic && cardCtx.type==="guide"){ toggleReminder(channels[sel.r], cardCtx.p); return; }
     toast("Open the guide (g) and pick a programme to set a reminder",3000);
   }
 
@@ -1630,10 +1794,7 @@
     var setOpen=el("setp").classList.contains("show");
     if(e.key==="Escape"){
       if(typing && tg.blur) tg.blur();
-      if(remCur) remHide();
-      else if(el("infoCard").classList.contains("show")) infoClose();
-      else if(setOpen) toggleSettings(false);
-      else if(el("guide").classList.contains("show")) toggleGuide(false);
+      backAction();
       return;
     }
     if(typing) return;
@@ -1663,13 +1824,31 @@
     }
   });
 
+  function backAction(){
+    if(remCur){ remHide(); return true; }
+    if(el("infoCard").classList.contains("show")){ infoClose(); return true; }
+    if(el("setp").classList.contains("show")){ toggleSettings(false); return true; }
+    if(el("guide").classList.contains("show")){
+      if(TOUCH && tab==="od" && od.stack.length){ var pv=od.stack.pop(); if(pv) pv(); return true; }
+      toggleGuide(false); return true;
+    }
+    return false;
+  }
   el("setClose").addEventListener("click",function(){ toggleSettings(false); });
+  el("gClose").addEventListener("click",function(){ toggleGuide(false); });
 
   el("guide").addEventListener("click",function(e){
     if(tab!=="guide") return;
+    if(Date.now()<noClickUntil) return;
     var row=e.target.closest(".grow"); if(!row||row.dataset.r===undefined) return;
+    var pr=e.target.closest(".gprog");
+    if(TOUCH && row.classList.contains("sel") && (!pr || pr.classList.contains("on"))){
+      var p0=selProg(channels[sel.r]);
+      if(!p0 || p0.start.getTime()<=Date.now()){ toggleGuide(false); playChannel(sel.r); return; }
+      guideInfo(); return;   /* a future show: details + remind button */
+    }
     sel.r=parseInt(row.dataset.r,10);
-    var pr=e.target.closest(".gprog"); if(pr&&pr.dataset.at) sel.at=parseInt(pr.dataset.at,10);
+    if(pr&&pr.dataset.at) sel.at=parseInt(pr.dataset.at,10);
     renderGuide();
     if(el("infoCard").classList.contains("show")) guideInfo();
   });
@@ -1691,13 +1870,14 @@
   document.addEventListener("mousedown",function(e){ if(e.button===1) e.preventDefault(); });
   document.addEventListener("auxclick",function(e){ if(e.button===1){ e.preventDefault(); cycleFit(); } });
   el("vid").addEventListener("dblclick",function(){
-    if(!started) return;
+    if(!started || Date.now()-lastTouch<1200) return;
     if(el("guide").classList.contains("show") || el("setp").classList.contains("show")) return;
     goFull();
   });
   el("infoCard").addEventListener("click",infoClose);
 
   el("retry").addEventListener("click",async function(){
+    if(SERVED){ if(await load()){ playChannel(0); } return; }
     CONFIG.url=clean(el("urlInput").value||CONFIG.url); localStorage.setItem("tunarr_url",CONFIG.url); localStorage.setItem("tunarr_url_pinned","1");
     if(await load()){ playChannel(0); }
   });
@@ -1705,6 +1885,7 @@
   /* power on */
   el("power").addEventListener("click",async function(){
     el("power").style.display="none"; started=true;
+    if(TOUCH && !document.fullscreenElement){ try{ var fr=document.documentElement.requestFullscreen; if(fr) fr.call(document.documentElement,{navigationUI:"hide"}).catch(function(){}); }catch(e){} }
     if(settings.level){ if(initAudio()&&actx&&actx.state==="suspended") actx.resume(); }
     if(await load()){ playChannel(0); }
     flashHint();
@@ -1719,13 +1900,178 @@
     if(mode==="od") odBanner(); else if(channels.length) showBanner();
   }
   document.addEventListener("mousemove",function(){
-    if(!started) return;
+    if(!started || Date.now()-lastTouch<1200) return;
     flashHint(); if(mode==="od") showPBar(); showDock(); peekBanner();
     app.classList.remove("idle"); clearTimeout(idleTimer);
     idleTimer=setTimeout(function(){ if(!guideOpen() && !setOpen() && !dockHover && !el("pbar").classList.contains("show")) app.classList.add("idle"); },3500);
   });
 
-  wireSettings(); wireOD(); wirePBar(); wireCC(); wireDock(); wireReminders(); applySettings();
+  /* ---------- phone server card (desktop app only) ---------- */
+  function shareSources(){
+    if(!window.kamiHost || SERVED) return;
+    try{ window.kamiHost.shareSources({tunarrUrl:clean(CONFIG.url), jfUrl:JF.url?clean(JF.url):"", jfKey:JF.key||""}); }catch(e){}
+  }
+  function phoneRender(info){
+    if(!info) return;
+    el("tPhone").classList.toggle("on",!!info.enabled);
+    el("tLogin").classList.toggle("on",!!info.openAtLogin);
+    el("phLoginRow").style.display=info.enabled?"":"none";
+    var h="";
+    if(info.enabled && info.running){
+      h=(info.addresses||[]).map(function(a){
+        return '<div class="phaddr"><div class="u">'+escHtml(a.url)+'<small>'+escHtml(a.kind==="Tailscale"?"Tailscale \u00b7 works anywhere your phone has Tailscale on":"Home network \u00b7 phone on the same Wi-Fi")+'</small></div><button class="sbtn sm ghost" data-copy="'+escAttr(a.url)+'">Copy</button></div>';
+      }).join("") || '<div class="shint">No network connection found.</div>';
+    }
+    el("phAddrs").innerHTML=h;
+    var hint="";
+    if(!info.enabled) hint="Off. Turn it on to watch your channels on a phone or tablet.";
+    else if(info.error) hint="Couldn't start: "+info.error+".";
+    else if(!info.running) hint="Starting\u2026";
+    else hint="On your phone, open the address in Chrome and tap \u22ee \u2192 Add to Home screen. If Windows asks, allow KamiTV on private networks."+(info.jellyfin?"":" Connect Jellyfin below to get On Demand on the phone too.");
+    var st=el("phHint"); st.textContent=hint; st.className="shint"+(info.error?" err":"");
+  }
+  function phoneRefresh(){
+    if(!window.kamiHost || SERVED) return;
+    window.kamiHost.phoneInfo().then(phoneRender).catch(function(){});
+  }
+  function wirePhone(){
+    if(SERVED){
+      el("srcServed").style.display=""; el("srcTunarr").style.display="none"; el("srcJf").style.display="none";
+      fetch("host.json",{cache:"no-store"}).then(function(r){ return r.json(); }).then(function(h){ if(h && !h.jellyfin) JF.key=""; }).catch(function(){});
+    }
+    if(TOUCH) el("touchKeys").style.display="";
+    if(!window.kamiHost || SERVED) return;
+    el("srcPhone").style.display="";
+    el("phOnRow").addEventListener("click",function(){
+      var on=!el("tPhone").classList.contains("on"); el("tPhone").classList.toggle("on",on);
+      window.kamiHost.phoneSet({enabled:on}).then(phoneRender).catch(function(){});
+    });
+    el("phLoginRow").addEventListener("click",function(){
+      var on=!el("tLogin").classList.contains("on"); el("tLogin").classList.toggle("on",on);
+      window.kamiHost.phoneSet({openAtLogin:on}).then(phoneRender).catch(function(){});
+    });
+    el("phAddrs").addEventListener("click",function(e){
+      var b=e.target.closest("[data-copy]"); if(!b) return;
+      var u=b.dataset.copy;
+      (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){ toast("Copied "+u); }).catch(function(){ toast(u,4000); });
+    });
+    shareSources();
+  }
+
+  /* ---------- touch: swipes, taps, phone back button ---------- */
+  var lastTouch=0, noClickUntil=0, tch=null, tapT=null, lastTap=null;
+  function touchZone(t){
+    if(!started || !t || !t.closest) return null;
+    if(t.closest("#dock,#pbar,#setp,#setScrim,#remind,#status,#power,.ic-btns,button,input")) return null;
+    if(t.closest("#guide")) return (tab==="guide" && t.closest("#gRows"))?"guide":null;
+    if(t.closest("#infoCard")) return "card";
+    return "tv";
+  }
+  /* the banner pops up by itself on channel changes, so only the buttons count as "controls showing" */
+  function controlsShown(){ return el("dock").classList.contains("show") || el("pbar").classList.contains("show"); }
+  function tvTap(x){
+    if(el("infoCard").classList.contains("show")){ infoClose(); return; }
+    /* On Demand: double-tap the left/right side to skip */
+    var now=Date.now();
+    if(mode==="od" && lastTap && now-lastTap.t<300 && Math.abs(x-lastTap.x)<90){
+      clearTimeout(tapT); lastTap=null;
+      var left=x<window.innerWidth/2; seekBy(left?-10:30); toast(left?"\u00ab 10s":"30s \u00bb",700); return;
+    }
+    lastTap={t:now,x:x};
+    clearTimeout(tapT);
+    tapT=setTimeout(function(){
+      if(controlsShown()){
+        hideDock(); el("banner").classList.remove("show");
+        if(!vid.paused){ el("pbar").classList.remove("show"); el("dock").classList.remove("raised"); }
+      } else {
+        if(mode==="od"){ showPBar(); odBanner(); } else if(channels.length) showBanner();
+        showDock();
+      }
+    }, mode==="od"?260:0);
+  }
+  function wireTouch(){
+    document.addEventListener("touchstart",function(e){
+      lastTouch=Date.now();
+      if(e.touches.length!==1){ tch=null; return; }
+      var t=e.touches[0], z=touchZone(e.target);
+      if(!z){ tch=null; return; }
+      tch={z:z,x0:t.clientX,y0:t.clientY,t0:Date.now(),dx:0,dy:0,axis:null,usedX:0,usedY:0,long:null,target:e.target};
+      if(z==="guide"){
+        tch.long=setTimeout(function(){
+          if(!tch || tch.axis) return;
+          var row=tch.target.closest(".grow"), pr=tch.target.closest(".gprog");
+          if(row){ sel.r=parseInt(row.dataset.r,10); if(pr&&pr.dataset.at) sel.at=parseInt(pr.dataset.at,10); renderGuide(); }
+          noClickUntil=Date.now()+700; guideInfo();
+          if(navigator.vibrate) try{ navigator.vibrate(15); }catch(x){}
+        },520);
+      }
+    },{passive:true,capture:true});
+    document.addEventListener("touchmove",function(e){
+      lastTouch=Date.now();
+      if(!tch) return;
+      var t=e.touches[0]; tch.dx=t.clientX-tch.x0; tch.dy=t.clientY-tch.y0;
+      if(!tch.axis && Math.hypot(tch.dx,tch.dy)>12){ tch.axis=Math.abs(tch.dx)>Math.abs(tch.dy)?"x":"y"; clearTimeout(tch.long); }
+      if(tch.z==="card"){ if(tch.axis==="x" && e.cancelable) e.preventDefault(); return; }   /* let long descriptions scroll */
+      if(e.cancelable) e.preventDefault();
+      if(tch.z==="guide" && tch.axis){
+        var rowEl=document.querySelector("#gRows .grow"), rowH=rowEl?rowEl.getBoundingClientRect().height+6:56;
+        var trk=document.querySelector("#gRows .gtrack"), colW=trk?trk.getBoundingClientRect().width/3:120;
+        if(tch.axis==="y"){
+          while(tch.dy-tch.usedY>=rowH){ tch.usedY+=rowH; guideNav("up"); }
+          while(tch.dy-tch.usedY<=-rowH){ tch.usedY-=rowH; guideNav("down"); }
+        } else {
+          while(tch.dx-tch.usedX>=colW){ tch.usedX+=colW; guideNav("left"); }
+          while(tch.dx-tch.usedX<=-colW){ tch.usedX-=colW; guideNav("right"); }
+        }
+      }
+    },{passive:false,capture:true});
+    document.addEventListener("touchend",function(e){
+      lastTouch=Date.now();
+      var g=tch; tch=null; if(!g) return;
+      clearTimeout(g.long);
+      if(g.z==="guide"){ if(g.axis) noClickUntil=Date.now()+400; return; }   /* taps are handled by the click handler */
+      if(g.z==="card"){
+        if(g.axis==="x" && Math.abs(g.dx)>50){ noClickUntil=Date.now()+400; cardStep(g.dx<0?1:-1); if(e.cancelable) e.preventDefault(); }
+        return;
+      }
+      /* the TV itself */
+      if(!g.axis){ if(e.cancelable) e.preventDefault(); tvTap(g.x0); return; }
+      if(g.axis==="y" && Math.abs(g.dy)>45){ surf(g.dy<0?1:-1); return; }
+    },{passive:false,capture:true});
+    document.addEventListener("touchcancel",function(){ if(tch) clearTimeout(tch.long); tch=null; },{capture:true});
+    el("infoCard").addEventListener("click",function(e){ if(Date.now()<noClickUntil){ e.stopImmediatePropagation(); } },true);
+    el("icBtns").addEventListener("click",function(e){
+      e.stopPropagation();
+      var b=e.target.closest("button[data-act]"); if(!b||b.disabled) return;
+      var a=b.dataset.act;
+      if(a==="prev") cardStep(-1);
+      else if(a==="next") cardStep(1);
+      else if(a==="close") infoClose();
+      else if(a==="remind") remKeyPress();
+      else if(a==="watch"){ infoClose(); toggleGuide(false); playChannel(sel.r); }
+      else if(a==="playep"){ var ep=cardCtx.list[cardCtx.i]; infoClose(); if(ep) playOnDemand(ep.Id, ep.Name); }
+    });
+    if(!TOUCH) return;
+    el("hint").textContent="SWIPE UP / DOWN: channel  \u00b7  TAP: what's on + buttons";
+    el("power").querySelector("small").textContent="tap to turn on";
+    el("setp").querySelector(".ssub").textContent="Changes apply instantly";
+    /* the phone's back gesture closes the guide / settings / info card instead of leaving KamiTV */
+    var pushed=false, ignorePop=false;
+    function anyOpen(){ return !!remCur || ["guide","setp","infoCard"].some(function(id){ return el(id).classList.contains("show"); }); }
+    function syncHistory(){
+      var o=anyOpen();
+      if(o && !pushed){ try{ history.pushState({kami:1},""); pushed=true; }catch(e){} }
+      else if(!o && pushed){ pushed=false; ignorePop=true; try{ history.back(); }catch(e){ ignorePop=false; } }
+    }
+    var mo=new MutationObserver(function(){ setTimeout(syncHistory,0); });
+    ["guide","setp","infoCard","remind"].forEach(function(id){ mo.observe(el(id),{attributes:true,attributeFilter:["class"]}); });
+    window.addEventListener("popstate",function(){
+      if(ignorePop){ ignorePop=false; return; }
+      pushed=false; backAction(); setTimeout(syncHistory,0);
+    });
+  }
+
+  wireSettings(); wireOD(); wirePBar(); wireCC(); wireDock(); wireReminders(); wirePhone(); wireTouch(); applySettings();
   setInterval(function(){ if(el("guide").classList.contains("show") && tab==="guide") renderGuide(); },15000);
   window.addEventListener("resize",function(){ if(el("guide").classList.contains("show") && tab==="guide") renderGuide(); });
 })();

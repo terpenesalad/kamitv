@@ -49,6 +49,22 @@ Start Tunarr, then launch KamiTV. Point it at Tunarr/Jellyfin from **Settings** 
 
 ---
 
+## 📱 Watch on your phone
+
+KamiTV on your PC also serves a phone version. No app to install, it runs in Chrome.
+
+1. On the PC, open KamiTV → **Settings** (`s`) → **Sources** → **Watch on your phone**. It lists the addresses to use, e.g. `http://100.x.x.x:8100` (Tailscale) or `http://192.168.x.x:8100` (home Wi-Fi). If Windows asks, allow KamiTV on private networks.
+2. On the phone, open that address in Chrome. Tap **⋮ → Add to Home screen** for an icon.
+3. Tap the power button. Swipe up/down to change channel, tap for what's on and the buttons, hold a show in the guide for details and reminders. In On Demand, double-tap the left/right side to skip.
+
+Channels and On Demand come through the PC, so the phone needs no URLs or Jellyfin key. Connect Jellyfin in KamiTV on the PC once and the phone gets it too. The Jellyfin key never leaves the PC, and phones only get read-only access.
+
+- Away from home, the phone needs Tailscale switched on.
+- While phone viewing is on, closing the KamiTV window leaves it in the system tray. **Start with Windows** (same card, or the tray menu) keeps it there from boot. Right-click the tray icon to quit.
+- Plain `http` means Chrome opens the home-screen icon as a tab; KamiTV goes fullscreen when you tap the power button.
+
+---
+
 ## ⚙️ Optional config
 
 Drop a `config.json` next to `KamiTV.exe` (copy `config.example.json`) to customise:
@@ -58,13 +74,16 @@ Drop a `config.json` next to `KamiTV.exe` (copy `config.example.json`) to custom
   "tunarrUrl": "http://localhost:8000",
   "startFullscreen": false,
   "tunarrExe": "C:\\Path\\to\\tunarr.exe",
-  "tunarrArgs": []
+  "tunarrArgs": [],
+  "phoneServer": true,
+  "phonePort": 8100
 }
 ```
 
 - **`tunarrUrl`** — where Tunarr lives (if not the default).
 - **`startFullscreen`** — open in kiosk/fullscreen.
 - **`tunarrExe`** — if set, KamiTV **auto-launches Tunarr** when it starts and closes it on exit, so the two feel like one app. (KamiTV doesn't bundle Tunarr — Tunarr is its own server with FFmpeg; this just starts your existing copy for you.)
+- **`phoneServer`** — `false` turns phone viewing off completely. **`phonePort`** — change the phone port from 8100.
 
 ---
 
@@ -102,7 +121,9 @@ So after you push this repo to GitHub, go to the **Actions** tab to grab a build
 ## 📦 Repo layout
 
 ```
-main.js                     Electron main process (window, CORS-off, optional Tunarr launch)
+main.js                     Electron main process (window, CORS-off, optional Tunarr launch, tray)
+server.js                   phone server: serves the app + read-only Tunarr/Jellyfin proxy on :8100
+preload.js                  bridge so Settings can show the phone address
 package.json                deps + electron-builder config
 app/kamitv.html             the whole front-end (self-contained)
 tools/KamiTV Stream Relay.bat   FFmpeg relay for HEVC/AC3/blocked streams
