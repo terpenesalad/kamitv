@@ -53,6 +53,10 @@ Start Tunarr, then launch KamiTV. Point it at Tunarr/Jellyfin from **Settings** 
 
 KamiTV on your PC also serves a phone version. No app to install, it runs in Chrome.
 
+**Android app (recommended):** on the phone, download **`KamiTV.apk`** from the [Releases page](../../releases) and install it (allow installs from your browser when asked). Open it, type one of the PC addresses below once, and it finds your PC by itself from then on, at home or away. Full screen, stays awake, back button closes menus.
+
+**Or in Chrome:**
+
 1. On the PC, open KamiTV → **Settings** (`s`) → **Sources** → **Watch on your phone**. It lists the addresses to use, e.g. `http://100.x.x.x:8100` (Tailscale) or `http://192.168.x.x:8100` (home Wi-Fi). If Windows asks, allow KamiTV on private networks.
 2. On the phone, open that address in Chrome. Tap **⋮ → Add to Home screen** for an icon.
 3. Tap the power button. Swipe up/down to change channel, tap for what's on and the buttons, hold a show in the guide for details and reminders. In On Demand, double-tap the left/right side to skip.

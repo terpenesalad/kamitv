@@ -25,6 +25,8 @@ package.json                  electron + electron-builder config (NSIS installer
 app/kamitv.html               the entire front-end in one file (HTML/CSS/JS, fonts embedded)
 app/vendor/                   hls.min.js + mpegts.js bundled locally so playback works with no internet
 app/manifest.webmanifest, app/icon-*.png   phone home-screen icon
+android/                      Android app (plain Java WebView shell, no AndroidX): app/src/main/java/tv/kami/app/MainActivity.java,
+                              assets/setup.html (first-run / can't-find-PC screen), kamitv-release.jks (signing key)
 build/icon.svg, .ico, .png     app icon (svg is the source; .ico has 16-256px renders)
 tools/KamiTV Stream Relay.bat FFmpeg relay for streams the browser can't play
 config.example.json           copy to config.json next to the exe: tunarrUrl, startFullscreen, tunarrExe (auto-launch),
@@ -37,6 +39,12 @@ legacy/                       old Chrome --disable-web-security .bat launchers (
 
 - Push to `main` -> GitHub Actions (windows-latest) -> `electron-builder --win` -> creates Release
   `v1.0.<run_number>` (marked latest) with `KamiTV.Setup.1.0.0.exe` + `KamiTV-portable-1.0.0.exe`.
+- The same run also builds `KamiTV.apk` on ubuntu (job `android`, Gradle 8.9 + AGP 8.7.3, compileSdk/targetSdk 35,
+  minSdk 26, versionCode = run number) and job `release-apk` attaches it to that Release.
+- Push to an `android-*` branch to test only the Android build (no Windows build, no Release).
+- Artifact and log downloads are blocked from Claude's sessions (they redirect to blob storage). The `Check APK`
+  step prints aapt2/apksigner output as `::notice` annotations; read them with
+  `gh api repos/<owner>/<repo>/check-runs/<job id>/annotations`.
 - The filename says 1.0.0 because package.json's version isn't bumped; the release tag is the real version.
 - Put `[skip ci]` in the commit message for docs-only changes so no release is cut.
 - From Claude's cloud sessions: branch pushes work, but pushing tags and GitHub write-API calls are blocked.
@@ -112,6 +120,20 @@ legacy/                       old Chrome --disable-web-security .bat launchers (
   channel, tap = toggle buttons (dock gains Info + On Demand, loses volume), double-tap sides = skip in On Demand,
   guide: tap/tap-again to watch, hold (520ms) = info card with Watch/Remind buttons, drag = scroll rows/programmes.
   Android back closes overlays (one history entry while anything is open; see `syncHistory`).
+- **Android app** (`android/`): full-screen immersive WebView (bars hidden, swipe to peek), screen kept on,
+  black bars around the camera cutout, `fullUser` rotation without reloading (configChanges). First run shows
+  `setup.html`: type a PC address once; the app fetches `/_kami/host.json`, which lists every address the PC has
+  (home network + Tailscale), and saves them all. Each launch probes them in parallel and prefers the home network.
+  Loads `<pc>/_kami/?app=1`. Bridge `window.KamiAndroid`: state/connect/retry/changeServer/server +
+  storeAll/storeSet/storeRemove/storeClear. A head script in kamitv.html mirrors localStorage into the app, so
+  settings/reminders are the same over Wi-Fi and Tailscale (they're different origins). `APP` in kamitv.html =
+  bridge present: `body.app`, no power screen (auto power-on), no fullscreen button, "Use a different PC address"
+  button in Sources, `audioUnlock()` toast if Web Audio was held back. Background -> `kamiAppPause()` stops live
+  streams; foreground -> `kamiAppResume()` re-tunes and refreshes the guide if it's >20 min old; after >1 min away
+  the app re-probes addresses and reloads if the best one changed. Back = close overlays (WebView history),
+  then "press back again" to exit.
+- Signing key `android/kamitv-release.jks` (password `kamitv-public`) is committed on purpose so updates install over
+  the top. Anyone could sign an APK with it, so only install KamiTV.apk from this repo's Releases.
 - Over plain http Chrome won't install it as a real PWA; the home-screen icon opens a tab and the power tap goes
   fullscreen. Real PWA would need HTTPS (e.g. `tailscale serve`).
 
@@ -148,7 +170,7 @@ legacy/                       old Chrome --disable-web-security .bat launchers (
   fallback with a 50/100 Hz hum soundtrack.
 - **Remote viewing:** a friend in another house watches via a Tailscale share of the host machine and sets
   KamiTV's Tunarr URL to the host's Tailscale `100.x` address on port 8000. Never port-forward 8000/8096/8100.
-- **Phone:** owner has a Pixel 11. Opens `http://<host Tailscale or LAN IP>:8100` in Chrome.
+- **Phone:** owner has a Pixel 11. Uses the KamiTV Android app (or `http://<host Tailscale or LAN IP>:8100` in Chrome).
 
 ## Lessons learned
 
@@ -170,5 +192,5 @@ pushed so CI publishes a Release. Explain in plain language, give honest caveats
 - First-run "Where's your Tunarr server?" prompt (useful for friends).
 - Bump package.json's version each release so the installer filename matches the tag.
 - Code signing, to remove the SmartScreen warning.
-- Phone: on-screen number pad for channel entry; HTTPS via `tailscale serve` for a real installable PWA;
+- Phone: on-screen number pad for channel entry; Android picture-in-picture; HTTPS via `tailscale serve` for a real installable PWA;
   Tailscale-shared friends can reach :8100 too (it's read-only, but worth knowing).

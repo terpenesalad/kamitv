@@ -1,0 +1,47 @@
+plugins {
+    id "com.android.application"
+}
+
+// CI passes the GitHub run number, so every release installs over the last one
+def kamiVersion = Integer.parseInt(System.getenv("KAMI_VERSION_CODE") ?: "1")
+
+android {
+    namespace "tv.kami.app"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "tv.kami.app"
+        minSdk 26
+        targetSdk 35
+        versionCode kamiVersion
+        versionName "1.0." + kamiVersion
+    }
+
+    // A fixed key so updates install over the top. It lives in this public repo on purpose
+    // (hobby app, sideloaded from our own Releases page); see CLAUDE.md.
+    signingConfigs {
+        release {
+            storeFile file("../kamitv-release.jks")
+            storePassword "kamitv-public"
+            keyAlias "kamitv"
+            keyPassword "kamitv-public"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}

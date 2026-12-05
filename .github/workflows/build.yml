@@ -6,7 +6,7 @@ name: Build KamiTV (Windows .exe)
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, "android-*" ]
     tags: [ "v*" ]
   workflow_dispatch:
 
@@ -15,6 +15,8 @@ permissions:
 
 jobs:
   build:
+    # android-* branches only test the Android build; no Windows build or Release
+    if: ${{ !startsWith(github.ref, 'refs/heads/android-') }}
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -49,3 +51,61 @@ jobs:
           files: dist/*.exe
           make_latest: true
           generate_release_notes: true
+
+  # Android app: a full-screen WebView that opens KamiTV from the phone server on the PC
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build APK
+        run: gradle -p android assembleRelease --no-daemon --stacktrace
+        env:
+          KAMI_VERSION_CODE: ${{ github.run_number }}
+
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk KamiTV.apk
+
+      - name: Check APK
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT"/aapt2 dump badging KamiTV.apk | head -12
+          "$BT"/apksigner verify --print-certs -v KamiTV.apk | head -20
+          echo "::notice title=APK badging::$("$BT"/aapt2 dump badging KamiTV.apk | grep -E '^(package|sdkVersion|targetSdkVersion|launchable-activity|application-label:|uses-permission)' | tr '\n' ' ')"
+          echo "::notice title=APK signer::$("$BT"/apksigner verify --print-certs -v KamiTV.apk | grep -E 'Verified using|certificate DN|SHA-256 digest' | tr '\n' ' ')"
+          echo "::notice title=APK size::$(stat -c %s KamiTV.apk) bytes"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KamiTV-android
+          path: KamiTV.apk
+
+  # add the APK to the Release the Windows job just made
+  release-apk:
+    needs: [ build, android ]
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: KamiTV-android
+
+      - name: Attach APK to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          files: KamiTV.apk
